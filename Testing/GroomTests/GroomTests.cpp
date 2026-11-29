@@ -315,3 +315,242 @@ TEST(GroomTests, excluded_subject_test) {
     }
   }
 }
+
+//---------------------------------------------------------------------------
+TEST(GroomTests, parameters_defaults_and_round_trip_test) {
+  auto project = std::make_shared<Project>();
+  GroomParameters params(project);
+
+  // defaults on an empty project
+  EXPECT_TRUE(params.get_crop());
+  EXPECT_FALSE(params.get_reflect());
+  EXPECT_EQ(params.get_reflect_axis(), "X");
+  EXPECT_TRUE(params.get_resample());
+  EXPECT_TRUE(params.get_isotropic());
+  EXPECT_EQ(params.get_spacing(), std::vector<double>({0, 0, 0}));
+  EXPECT_TRUE(params.get_fill_holes_tool());
+  EXPECT_FALSE(params.get_fill_mesh_holes_tool());
+  EXPECT_TRUE(params.get_isolate_tool());
+  EXPECT_TRUE(params.get_auto_pad_tool());
+  EXPECT_EQ(params.get_padding_amount(), 10);
+  EXPECT_TRUE(params.get_antialias_tool());
+  EXPECT_EQ(params.get_antialias_iterations(), 10);
+  EXPECT_TRUE(params.get_blur_tool());
+  EXPECT_DOUBLE_EQ(params.get_blur_amount(), 2.0);
+  EXPECT_TRUE(params.get_fast_marching());
+  EXPECT_EQ(params.get_groom_output_prefix(), "groomed");
+  EXPECT_FALSE(params.get_mesh_smooth());
+  EXPECT_EQ(params.get_mesh_smoothing_method(), GroomParameters::GROOM_SMOOTH_VTK_LAPLACIAN_C);
+  EXPECT_TRUE(params.get_alignment_enabled());
+  EXPECT_EQ(params.get_alignment_method(), GroomParameters::GROOM_ALIGNMENT_CENTER_C);
+  EXPECT_TRUE(params.get_use_center());
+  EXPECT_FALSE(params.get_use_icp());
+  EXPECT_FALSE(params.get_use_landmarks());
+  EXPECT_TRUE(params.get_remesh());
+  EXPECT_TRUE(params.get_remesh_percent_mode());
+  EXPECT_DOUBLE_EQ(params.get_remesh_percent(), 75);
+  EXPECT_EQ(params.get_remesh_num_vertices(), 3000);
+  EXPECT_TRUE(params.get_groom_all_domains_the_same());
+  EXPECT_FALSE(params.get_skip_grooming());
+  EXPECT_FALSE(params.get_shared_boundaries_enabled());
+  EXPECT_TRUE(params.get_shared_boundaries().empty());
+
+  // set non-default values, save, and read back through a fresh instance
+  params.set_crop(false);
+  params.set_reflect(true);
+  params.set_reflect_column("side");
+  params.set_reflect_choice("left");
+  params.set_reflect_axis("Y");
+  params.set_resample(false);
+  params.set_isotropic(false);
+  params.set_iso_spacing(0.5);
+  params.set_spacing({1.0, 2.0, 3.0});
+  params.set_convert_to_mesh(true);
+  params.set_fill_holes_tool(false);
+  params.set_fill_mesh_holes_tool(true);
+  params.set_isolate_tool(false);
+  params.set_auto_pad_tool(false);
+  params.set_padding_amount(4);
+  params.set_antialias_tool(false);
+  params.set_antialias_iterations(7);
+  params.set_blur_tool(false);
+  params.set_blur_amount(1.5);
+  params.set_fast_marching(false);
+  params.set_groom_output_prefix("out");
+  params.set_mesh_smooth(true);
+  params.set_mesh_smoothing_method(GroomParameters::GROOM_SMOOTH_VTK_WINDOWED_SINC_C);
+  params.set_mesh_vtk_laplacian_iterations(3);
+  params.set_mesh_vtk_laplacian_relaxation(0.25);
+  params.set_mesh_vtk_windowed_sinc_iterations(6);
+  params.set_mesh_vtk_windowed_sinc_passband(0.2);
+  params.set_alignment_method(GroomParameters::GROOM_ALIGNMENT_ICP_C);
+  params.set_alignment_reference(2);
+  params.set_alignment_reference_chosen(3);
+  params.set_alignment_subset_size(5);
+  params.set_remesh(false);
+  params.set_remesh_percent_mode(false);
+  params.set_remesh_percent(40);
+  params.set_remesh_num_vertices(1234);
+  params.set_remesh_gradation(0.5);
+  params.set_groom_all_domains_the_same(false);
+  params.set_skip_grooming(true);
+  params.save_to_project();
+
+  GroomParameters loaded(project);
+  EXPECT_FALSE(loaded.get_crop());
+  EXPECT_TRUE(loaded.get_reflect());
+  EXPECT_EQ(loaded.get_reflect_column(), "side");
+  EXPECT_EQ(loaded.get_reflect_choice(), "left");
+  EXPECT_EQ(loaded.get_reflect_axis(), "Y");
+  EXPECT_FALSE(loaded.get_resample());
+  EXPECT_FALSE(loaded.get_isotropic());
+  EXPECT_DOUBLE_EQ(loaded.get_iso_spacing(), 0.5);
+  EXPECT_EQ(loaded.get_spacing(), std::vector<double>({1.0, 2.0, 3.0}));
+  EXPECT_TRUE(loaded.get_convert_to_mesh());
+  EXPECT_FALSE(loaded.get_fill_holes_tool());
+  EXPECT_TRUE(loaded.get_fill_mesh_holes_tool());
+  EXPECT_FALSE(loaded.get_isolate_tool());
+  EXPECT_FALSE(loaded.get_auto_pad_tool());
+  EXPECT_EQ(loaded.get_padding_amount(), 4);
+  EXPECT_FALSE(loaded.get_antialias_tool());
+  EXPECT_EQ(loaded.get_antialias_iterations(), 7);
+  EXPECT_FALSE(loaded.get_blur_tool());
+  EXPECT_DOUBLE_EQ(loaded.get_blur_amount(), 1.5);
+  EXPECT_FALSE(loaded.get_fast_marching());
+  EXPECT_EQ(loaded.get_groom_output_prefix(), "out");
+  EXPECT_TRUE(loaded.get_mesh_smooth());
+  EXPECT_EQ(loaded.get_mesh_smoothing_method(), GroomParameters::GROOM_SMOOTH_VTK_WINDOWED_SINC_C);
+  EXPECT_EQ(loaded.get_mesh_vtk_laplacian_iterations(), 3);
+  EXPECT_DOUBLE_EQ(loaded.get_mesh_vtk_laplacian_relaxation(), 0.25);
+  EXPECT_EQ(loaded.get_mesh_vtk_windowed_sinc_iterations(), 6);
+  EXPECT_DOUBLE_EQ(loaded.get_mesh_vtk_windowed_sinc_passband(), 0.2);
+  EXPECT_TRUE(loaded.get_use_icp());
+  EXPECT_FALSE(loaded.get_use_center());
+  EXPECT_EQ(loaded.get_alignment_reference(), 2);
+  EXPECT_EQ(loaded.get_alignment_reference_chosen(), 3);
+  EXPECT_EQ(loaded.get_alignment_subset_size(), 5);
+  EXPECT_FALSE(loaded.get_remesh());
+  EXPECT_FALSE(loaded.get_remesh_percent_mode());
+  EXPECT_DOUBLE_EQ(loaded.get_remesh_percent(), 40);
+  EXPECT_EQ(loaded.get_remesh_num_vertices(), 1234);
+  EXPECT_DOUBLE_EQ(loaded.get_remesh_gradation(), 0.5);
+  EXPECT_FALSE(loaded.get_groom_all_domains_the_same());
+  EXPECT_TRUE(loaded.get_skip_grooming());
+
+  // alignment can be turned off independently of the method
+  loaded.set_alignment_method(GroomParameters::GROOM_ALIGNMENT_LANDMARK_C);
+  EXPECT_TRUE(loaded.get_use_landmarks());
+  loaded.set_alignment_enabled(false);
+  EXPECT_FALSE(loaded.get_use_landmarks());
+
+  // a malformed spacing falls back to the default
+  loaded.set_spacing({1.0, 2.0});
+  EXPECT_EQ(loaded.get_spacing(), std::vector<double>({0, 0, 0}));
+
+  loaded.restore_defaults();
+  EXPECT_TRUE(loaded.get_crop());
+  EXPECT_EQ(loaded.get_groom_output_prefix(), "groomed");
+}
+
+//---------------------------------------------------------------------------
+TEST(GroomTests, parameters_unknown_keys_removed_test) {
+  auto project = std::make_shared<Project>();
+  Parameters raw;
+  raw.set("crop", false);
+  raw.set("not_a_groom_parameter", 42);
+  raw.set("mesh_largest_component", true);  // deprecated, silently dropped
+  project->set_parameters(Parameters::GROOM_PARAMS, raw);
+
+  GroomParameters params(project);
+  auto map = params.get_parameters().get_map();
+  EXPECT_EQ(map.count("not_a_groom_parameter"), 0);
+  EXPECT_EQ(map.count("mesh_largest_component"), 0);
+  EXPECT_FALSE(params.get_crop());
+}
+
+//---------------------------------------------------------------------------
+TEST(GroomTests, shared_boundaries_parameters_test) {
+  using SharedBoundary = GroomParameters::SharedBoundary;
+
+  // string round trip
+  SharedBoundary boundary{"femur", "pelvis", 0.25};
+  auto parsed = SharedBoundary::from_string(boundary.to_string());
+  EXPECT_EQ(parsed.first_domain, "femur");
+  EXPECT_EQ(parsed.second_domain, "pelvis");
+  EXPECT_DOUBLE_EQ(parsed.tolerance, 0.25);
+  EXPECT_THROW(SharedBoundary::from_string("femur|pelvis"), std::runtime_error);
+
+  auto project = std::make_shared<Project>();
+  GroomParameters params(project, "femur");
+  EXPECT_FALSE(params.is_shared_boundary_domain());
+
+  params.set_shared_boundaries_enabled(true);
+  params.add_shared_boundary("femur", "pelvis", 0.1);
+  params.add_shared_boundary("pelvis", "sacrum", 0.2);
+  params.add_shared_boundary("tibia", "fibula", 0.3);
+
+  // adding boundaries must not turn the feature off
+  EXPECT_TRUE(params.get_shared_boundaries_enabled());
+
+  auto boundaries = params.get_shared_boundaries();
+  ASSERT_EQ(boundaries.size(), 3);
+  EXPECT_EQ(boundaries[1].first_domain, "pelvis");
+  EXPECT_EQ(boundaries[1].second_domain, "sacrum");
+  EXPECT_DOUBLE_EQ(boundaries[1].tolerance, 0.2);
+
+  EXPECT_TRUE(params.is_shared_boundary_domain());
+  params.set_domain_name("sacrum");
+  EXPECT_TRUE(params.is_shared_boundary_domain());
+  params.set_domain_name("patella");
+  EXPECT_FALSE(params.is_shared_boundary_domain());
+  params.set_domain_name("pelvis");
+
+  // removal by index; out-of-range is a no-op
+  params.remove_shared_boundary(1);
+  params.remove_shared_boundary(10);
+  boundaries = params.get_shared_boundaries();
+  ASSERT_EQ(boundaries.size(), 2);
+  EXPECT_EQ(boundaries[0].first_domain, "femur");
+  EXPECT_EQ(boundaries[1].first_domain, "tibia");
+
+  // disabling hides membership but keeps the list
+  params.set_shared_boundaries_enabled(false);
+  EXPECT_FALSE(params.is_shared_boundary_domain());
+  EXPECT_EQ(params.get_shared_boundaries().size(), 2);
+
+  params.clear_shared_boundaries();
+  EXPECT_TRUE(params.get_shared_boundaries().empty());
+}
+
+//---------------------------------------------------------------------------
+TEST(GroomTests, shared_boundaries_legacy_migration_test) {
+  auto project = std::make_shared<Project>();
+  Parameters raw;
+  raw.set("shared_boundary", true);
+  raw.set("shared_boundary_first_domain", "femur");
+  raw.set("shared_boundary_second_domain", "pelvis");
+  raw.set("shared_boundary_tolerance", 0.5);
+  project->set_parameters(Parameters::GROOM_PARAMS, raw);
+
+  GroomParameters params(project);
+  auto boundaries = params.get_shared_boundaries();
+  ASSERT_EQ(boundaries.size(), 1);
+  EXPECT_EQ(boundaries[0].first_domain, "femur");
+  EXPECT_EQ(boundaries[0].second_domain, "pelvis");
+  EXPECT_DOUBLE_EQ(boundaries[0].tolerance, 0.5);
+
+  // migrated to the new format, old single-boundary keys removed, still enabled
+  auto map = params.get_parameters().get_map();
+  EXPECT_EQ(map.count("shared_boundaries"), 1);
+  EXPECT_EQ(map.count("shared_boundary_first_domain"), 0);
+  EXPECT_TRUE(params.get_shared_boundaries_enabled());
+
+  // a corrupt entry is skipped rather than failing the whole list
+  Parameters corrupt;
+  corrupt.set("shared_boundaries", "a|b|0.1;garbage;c|d|0.2");
+  project->set_parameters(Parameters::GROOM_PARAMS, corrupt);
+  GroomParameters corrupt_params(project);
+  boundaries = corrupt_params.get_shared_boundaries();
+  ASSERT_EQ(boundaries.size(), 2);
+  EXPECT_EQ(boundaries[1].first_domain, "c");
+}

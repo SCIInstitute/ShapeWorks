@@ -1,6 +1,8 @@
 #include "MorphologicalDeviationScore.h"
 
 #include <Logging.h>
+
+#include <algorithm>
 namespace shapeworks {
 
 MorphologicalDeviationScore::MorphologicalDeviationScore() = default;
@@ -37,10 +39,8 @@ bool MorphologicalDeviationScore::FitPPCA(const Eigen::MatrixXd& X) {
     int q = 0;
     while (q < cumvar.size() && cumvar[q] <= retained_variance_ratio_) ++q;
 
-    if (q == 0) {
-      SW_ERROR("PPCA: no components retained at {}% variance", retained_variance_ratio_ * 100);
-      return false;
-    }
+    // a single dominant mode can exceed the ratio by itself; always retain at least one component
+    q = std::max(q, 1);
 
     // Determine effective rank: trim structurally zero eigenvalues
     const double eps = 1e-10;
