@@ -92,7 +92,7 @@ const int mesh_smoothing_vtk_laplacian_iterations = 10;
 const double mesh_smoothing_vtk_laplacian_relaxation = 1.0;
 const int mesh_smoothing_vtk_windowed_sinc_iterations = 10;
 const double mesh_smoothing_vtk_windowed_sinc_passband = 0.05;
-const std::string alignment_method = GroomParameters::GROOM_ALIGNMENT_ICP_C;
+const std::string alignment_method = GroomParameters::GROOM_ALIGNMENT_CENTER_C;
 const bool alignment_enabled = true;
 const bool remesh = true;
 
@@ -377,7 +377,7 @@ std::string GroomParameters::get_alignment_method() {
       }
     }
   }
-  return params_.get(Keys::ALIGNMENT_METHOD, GROOM_ALIGNMENT_CENTER_C);
+  return params_.get(Keys::ALIGNMENT_METHOD, Defaults::alignment_method);
 }
 
 //---------------------------------------------------------------------------
@@ -613,8 +613,7 @@ void GroomParameters::set_shared_boundaries(const std::vector<SharedBoundary>& b
     params_.set(Keys::SHARED_BOUNDARIES, boundaries_str);
   }
 
-  // Clear old format keys to avoid confusion
-  params_.remove_entry(Keys::SHARED_BOUNDARY);
+  // Clear old format keys to avoid confusion (SHARED_BOUNDARY is kept: it is still the enabled flag)
   params_.remove_entry(Keys::SHARED_BOUNDARY_FIRST_DOMAIN);
   params_.remove_entry(Keys::SHARED_BOUNDARY_SECOND_DOMAIN);
   params_.remove_entry(Keys::SHARED_BOUNDARY_TOLERANCE);

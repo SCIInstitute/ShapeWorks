@@ -16,6 +16,8 @@
 #include "Libs/Optimize/Constraints/PlaneConstraint.h"
 #include "Libs/Optimize/Domain/Surface.h"
 #include "Libs/Optimize/Function/DisentangledCorrespondenceFunction.h"
+#include "Libs/Optimize/Function/EarlyStop/EarlyStopping.h"
+#include "Libs/Optimize/Function/EarlyStop/MorphologicalDeviationScore.h"
 #include "Optimize.h"
 #include "OptimizeParameterFile.h"
 #include "ParticleShapeStatistics.h"
@@ -1369,3 +1371,105 @@ TEST(OptimizeTests, disentangled_spatiotemporal_extra_time_points_test) {
   ASSERT_EQ(app.GetGlobalPoints().size(), 4 * 8);
 }
 
+
+//---------------------------------------------------------------------------
+TEST(OptimizeTests, early_stopping_requires_control_shapes) {
+  EarlyStopping early_stopping;
+  early_stopping.SetConfigParams(10, 5, 0.1, EarlyStoppingStrategy::RelativeDifference, 0.2, false, "", 100);
+
+  auto particle_system = ParticleSystem::New();
+  particle_system->SetDomainsPerShape(1);
+
+  // no fixed domains means there is nothing to build the reference model from
+  EXPECT_FALSE(early_stopping.SetControlShapes(particle_system.GetPointer()));
+
+  // before warmup, update is a no-op
+  EXPECT_NO_THROW(early_stopping.update(50, particle_system.GetPointer()));
+  // after warmup, updating without control shapes is an error
+  EXPECT_THROW(early_stopping.update(200, particle_system.GetPointer()), std::runtime_error);
+  EXPECT_FALSE(early_stopping.ShouldStop());
+}
+
+//---------------------------------------------------------------------------
+// Run the fixed_domain project (three fixed shapes as controls, one new shape) with early stopping
+// and return the number of optimization iterations performed.
+static unsigned int run_fixed_domain_with_early_stopping(const std::string& name, EarlyStoppingConfig config) {
+  prep_temp("/optimize/fixed_domain", name);
+  Optimize app;
+  ProjectHandle project = std::make_shared<Project>();
+  EXPECT_TRUE(project->load("optimize.swproj"));
+  OptimizeParameters params(project);
+  EXPECT_TRUE(params.set_up_optimize(&app));
+  app.SetEarlyStoppingConfig(config);
+  app.Run();
+  return app.GetSampler()->GetOptimizer()->get_number_of_iterations();
+}
+
+//---------------------------------------------------------------------------
+TEST(OptimizeTests, early_stopping_relative_difference) {
+  EarlyStoppingConfig config;
+  config.enabled = true;
+  config.frequency = 10;
+  config.warmup_iters = 0;
+  config.strategy = EarlyStoppingStrategy::RelativeDifference;
+  config.threshold = 1e6;  // any change counts as converged, so it stops at the second check
+  config.enable_logging = true;
+
+  auto iterations = run_fixed_domain_with_early_stopping("early_stopping_relative_difference", config);
+  std::cerr << "Early stopping (relative difference) stopped after " << iterations << " iterations\n";
+  ASSERT_LT(iterations, 100);
+}
+
+//---------------------------------------------------------------------------
+TEST(OptimizeTests, early_stopping_exponential_moving_average) {
+  EarlyStoppingConfig config;
+  config.enabled = true;
+  config.frequency = 10;
+  config.warmup_iters = 0;
+  config.strategy = EarlyStoppingStrategy::ExponentialMovingAverage;
+  config.threshold = 1e6;
+  config.enable_logging = true;
+
+  auto iterations = run_fixed_domain_with_early_stopping("early_stopping_ema", config);
+  std::cerr << "Early stopping (EMA) stopped after " << iterations << " iterations\n";
+  ASSERT_LT(iterations, 100);
+}
+
+//---------------------------------------------------------------------------
+TEST(OptimizeTests, early_stopping_not_triggered) {
+  // an unreachable threshold must not stop the optimization early
+  EarlyStoppingConfig config;
+  config.enabled = true;
+  config.frequency = 50;
+  config.warmup_iters = 0;
+  config.threshold = 0.0;
+
+  auto iterations = run_fixed_domain_with_early_stopping("early_stopping_not_triggered", config);
+  ASSERT_GE(iterations, 1000);
+}
+
+//---------------------------------------------------------------------------
+TEST(OptimizeTests, morphological_deviation_score_dominant_mode) {
+  // Control shapes that vary almost entirely along one direction: the first mode alone explains
+  // more than the 95% retained-variance ratio. The model must still fit (it used to retain zero
+  // components and silently disable early stopping).
+  Eigen::MatrixXd controls(4, 6);
+  controls << 1.0, 1.0, 1.0, 1.0, 1.0, 1.0,  //
+      2.0, 2.0, 2.0, 2.0, 2.0, 2.01,          //
+      3.0, 3.0, 3.0, 3.0, 3.01, 3.0,          //
+      4.0, 4.0, 4.0, 4.01, 4.0, 4.0;
+
+  MorphologicalDeviationScore score;
+  ASSERT_TRUE(score.SetControlShapes(controls));
+
+  // a shape on the dominant mode scores much lower than one off it
+  Eigen::MatrixXd tests(2, 6);
+  tests << 2.5, 2.5, 2.5, 2.5, 2.5, 2.5,  //
+      2.5, 2.5, 2.5, 2.5, 3.5, 2.5;
+  Eigen::VectorXd scores = score.GetMorphoDevScore(tests);
+  ASSERT_EQ(scores.size(), 2);
+  EXPECT_LT(scores[0], scores[1]);
+
+  EXPECT_EQ(score.GetPCACoefficients(tests).rows(), 2);
+  EXPECT_THROW(score.SetRetainedVarianceRatio(0.0), std::invalid_argument);
+}

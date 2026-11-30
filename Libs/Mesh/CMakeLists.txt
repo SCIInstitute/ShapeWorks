@@ -6,7 +6,6 @@
 
 set(Mesh_sources
  Mesh.cpp
- meshFIM.cpp
  MeshUtils.cpp
  MeshWarper.cpp
  MeshComputeThickness.cpp
@@ -14,7 +13,6 @@ set(Mesh_sources
 
 set(Mesh_headers
  Mesh.h
- meshFIM.h
  MeshUtils.h
  MeshWarper.h
  )

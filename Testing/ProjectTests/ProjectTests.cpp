@@ -1,4 +1,5 @@
 
+#include <Project/DeepSSMParameters.h>
 #include <Project/Project.h>
 
 #include "Testing.h"
@@ -143,4 +144,190 @@ TEST(ProjectTests, conversion_to_excel_test) {
   project_compare2->load("excel_write.xlsx");
 
   compare_projects(project_compare1, project_compare2);
+}
+
+//---------------------------------------------------------------------------
+TEST(ProjectTests, deepssm_parameters_test) {
+  auto project = std::make_shared<Project>();
+  DeepSSMParameters params(project);
+
+  // defaults on an empty project
+  EXPECT_DOUBLE_EQ(params.get_training_split(), 60);
+  EXPECT_DOUBLE_EQ(params.get_validation_split(), 20);
+  EXPECT_DOUBLE_EQ(params.get_testing_split(), 20);
+  EXPECT_EQ(params.get_aug_num_samples(), 3);
+  EXPECT_EQ(params.get_aug_num_dims(), 3);
+  EXPECT_DOUBLE_EQ(params.get_aug_percent_variability(), 0.95);
+  EXPECT_EQ(params.get_aug_sampler_type(), DeepSSMParameters::DEEPSSM_SAMPLER_GAUSSIAN_C);
+  EXPECT_EQ(params.get_training_epochs(), 100);
+  EXPECT_DOUBLE_EQ(params.get_training_learning_rate(), 0.001);
+  EXPECT_TRUE(params.get_training_decay_learning_rate());
+  EXPECT_TRUE(params.get_training_fine_tuning());
+  EXPECT_EQ(params.get_training_num_dims(), 0);
+  EXPECT_EQ(params.get_training_batch_size(), 8);
+  EXPECT_EQ(params.get_loss_function(), "MSE");
+  EXPECT_EQ(params.get_spacing(), std::vector<double>({1, 1, 1}));
+  EXPECT_FALSE(params.get_prep_step_complete());
+  EXPECT_EQ(params.get_prep_stage(), 0);
+  EXPECT_FALSE(params.get_tl_net_enabled());
+  EXPECT_TRUE(params.get_mask_registration());
+  EXPECT_DOUBLE_EQ(params.get_focal_threshold(), 3.0);
+  EXPECT_FALSE(params.get_compact_network());
+  EXPECT_FALSE(params.get_intensity_augmentation());
+
+  // set non-default values, save, and read back through a fresh instance
+  params.set_training_split(70);
+  params.set_validation_split(15);
+  params.set_testing_split(15);
+  params.set_aug_num_samples(50);
+  params.set_aug_num_dims(6);
+  params.set_aug_percent_variability(0.8);
+  params.set_aug_sampler_type(DeepSSMParameters::DEEPSSM_SAMPLER_KDE_C);
+  params.set_training_num_dims(4);
+  params.set_training_epochs(12);
+  params.set_training_learning_rate(0.01);
+  params.set_training_decay_learning_rate(false);
+  params.set_training_fine_tuning(false);
+  params.set_training_fine_tuning_epochs(9);
+  params.set_training_fine_tuning_learning_rate(0.002);
+  params.set_training_batch_size(2);
+  params.set_prep_step_complete(true);
+  params.set_prep_stage(3);
+  params.set_aug_step_complete(true);
+  params.set_aug_message("aug done");
+  params.set_training_step_complete(true);
+  params.set_training_message("train done");
+  params.set_spacing({0.5, 0.5, 2.0});
+  params.set_loss_function("Focal");
+  params.set_tl_net_enabled(true);
+  params.set_tl_net_ae_epochs(11);
+  params.set_tl_net_tf_epochs(12);
+  params.set_tl_net_joint_epochs(13);
+  params.set_tl_net_alpha(0.5);
+  params.set_tl_net_a_ae(1.5);
+  params.set_tl_net_c_ae(2.5);
+  params.set_tl_net_a_lat(3.5);
+  params.set_tl_net_c_lat(4.5);
+  params.set_mask_registration(false);
+  params.set_focal_threshold(1.25);
+  params.set_compact_network(true);
+  params.set_dropout(0.3);
+  params.set_weight_decay(0.0001);
+  params.set_intensity_augmentation(true);
+  params.set_intensity_scale(0.2);
+  params.set_intensity_shift(0.3);
+  params.set_intensity_noise(0.4);
+  params.set_intensity_gamma(0.5);
+  params.set_intensity_blur(0.6);
+  params.save_to_project();
+
+  DeepSSMParameters loaded(project);
+  EXPECT_DOUBLE_EQ(loaded.get_training_split(), 70);
+  EXPECT_DOUBLE_EQ(loaded.get_validation_split(), 15);
+  EXPECT_DOUBLE_EQ(loaded.get_testing_split(), 15);
+  EXPECT_EQ(loaded.get_aug_num_samples(), 50);
+  EXPECT_EQ(loaded.get_aug_num_dims(), 6);
+  EXPECT_DOUBLE_EQ(loaded.get_aug_percent_variability(), 0.8);
+  EXPECT_EQ(loaded.get_aug_sampler_type(), DeepSSMParameters::DEEPSSM_SAMPLER_KDE_C);
+  EXPECT_EQ(loaded.get_training_num_dims(), 4);
+  EXPECT_EQ(loaded.get_training_epochs(), 12);
+  EXPECT_DOUBLE_EQ(loaded.get_training_learning_rate(), 0.01);
+  EXPECT_FALSE(loaded.get_training_decay_learning_rate());
+  EXPECT_FALSE(loaded.get_training_fine_tuning());
+  EXPECT_EQ(loaded.get_training_fine_tuning_epochs(), 9);
+  EXPECT_DOUBLE_EQ(loaded.get_training_fine_tuning_learning_rate(), 0.002);
+  EXPECT_EQ(loaded.get_training_batch_size(), 2);
+  EXPECT_TRUE(loaded.get_prep_step_complete());
+  EXPECT_EQ(loaded.get_prep_stage(), 3);
+  EXPECT_TRUE(loaded.get_aug_step_complete());
+  EXPECT_EQ(loaded.get_aug_message(), "aug done");
+  EXPECT_TRUE(loaded.get_training_step_complete());
+  EXPECT_EQ(loaded.get_training_message(), "train done");
+  EXPECT_EQ(loaded.get_spacing(), std::vector<double>({0.5, 0.5, 2.0}));
+  EXPECT_EQ(loaded.get_loss_function(), "Focal");
+  EXPECT_TRUE(loaded.get_tl_net_enabled());
+  EXPECT_EQ(loaded.get_tl_net_ae_epochs(), 11);
+  EXPECT_EQ(loaded.get_tl_net_tf_epochs(), 12);
+  EXPECT_EQ(loaded.get_tl_net_joint_epochs(), 13);
+  EXPECT_DOUBLE_EQ(loaded.get_tl_net_alpha(), 0.5);
+  EXPECT_DOUBLE_EQ(loaded.get_tl_net_a_ae(), 1.5);
+  EXPECT_DOUBLE_EQ(loaded.get_tl_net_c_ae(), 2.5);
+  EXPECT_DOUBLE_EQ(loaded.get_tl_net_a_lat(), 3.5);
+  EXPECT_DOUBLE_EQ(loaded.get_tl_net_c_lat(), 4.5);
+  EXPECT_FALSE(loaded.get_mask_registration());
+  EXPECT_DOUBLE_EQ(loaded.get_focal_threshold(), 1.25);
+  EXPECT_TRUE(loaded.get_compact_network());
+  EXPECT_DOUBLE_EQ(loaded.get_dropout(), 0.3);
+  EXPECT_DOUBLE_EQ(loaded.get_weight_decay(), 0.0001);
+  EXPECT_TRUE(loaded.get_intensity_augmentation());
+  EXPECT_DOUBLE_EQ(loaded.get_intensity_scale(), 0.2);
+  EXPECT_DOUBLE_EQ(loaded.get_intensity_shift(), 0.3);
+  EXPECT_DOUBLE_EQ(loaded.get_intensity_noise(), 0.4);
+  EXPECT_DOUBLE_EQ(loaded.get_intensity_gamma(), 0.5);
+  EXPECT_DOUBLE_EQ(loaded.get_intensity_blur(), 0.6);
+
+  // a malformed spacing falls back to the default
+  loaded.set_spacing({2.0});
+  EXPECT_EQ(loaded.get_spacing(), std::vector<double>({1, 1, 1}));
+  loaded.set_spacing({0.5, 0.5, 2.0});
+
+  // each restore group resets only its own settings
+  loaded.restore_augmentation_defaults();
+  EXPECT_EQ(loaded.get_aug_num_samples(), 3);
+  EXPECT_EQ(loaded.get_aug_sampler_type(), DeepSSMParameters::DEEPSSM_SAMPLER_GAUSSIAN_C);
+  EXPECT_DOUBLE_EQ(loaded.get_training_split(), 70);
+  EXPECT_EQ(loaded.get_training_epochs(), 12);
+
+  loaded.restore_split_defaults();
+  EXPECT_DOUBLE_EQ(loaded.get_training_split(), 60);
+  EXPECT_DOUBLE_EQ(loaded.get_validation_split(), 20);
+  EXPECT_DOUBLE_EQ(loaded.get_testing_split(), 20);
+  EXPECT_DOUBLE_EQ(loaded.get_aug_percent_variability(), 0.95);
+  EXPECT_EQ(loaded.get_spacing(), std::vector<double>({1, 1, 1}));
+  EXPECT_TRUE(loaded.get_mask_registration());
+  EXPECT_EQ(loaded.get_training_epochs(), 12);
+
+  loaded.restore_training_defaults();
+  EXPECT_EQ(loaded.get_training_epochs(), 100);
+  EXPECT_DOUBLE_EQ(loaded.get_training_learning_rate(), 0.001);
+  EXPECT_EQ(loaded.get_training_batch_size(), 8);
+  EXPECT_EQ(loaded.get_loss_function(), "MSE");
+  EXPECT_FALSE(loaded.get_tl_net_enabled());
+  EXPECT_DOUBLE_EQ(loaded.get_tl_net_c_lat(), 6.3);
+  EXPECT_DOUBLE_EQ(loaded.get_focal_threshold(), 3.0);
+  EXPECT_FALSE(loaded.get_compact_network());
+  EXPECT_DOUBLE_EQ(loaded.get_dropout(), 0.0);
+  EXPECT_FALSE(loaded.get_intensity_augmentation());
+  EXPECT_DOUBLE_EQ(loaded.get_intensity_noise(), 0.05);
+  // workflow state is not a training setting
+  EXPECT_TRUE(loaded.get_prep_step_complete());
+
+  loaded.restore_defaults();
+  EXPECT_FALSE(loaded.get_prep_step_complete());
+  EXPECT_EQ(loaded.get_aug_message(), "");
+}
+
+//---------------------------------------------------------------------------
+TEST(ProjectTests, deepssm_compact_network_test) {
+  auto project = std::make_shared<Project>();
+
+  // an explicit pooling grid from the project file counts as compact and is preserved
+  Parameters raw;
+  raw.set("train_encoder_pool_size", "2,2,2");
+  project->set_parameters(Parameters::DEEPSSM_PARAMS, raw);
+
+  DeepSSMParameters params(project);
+  EXPECT_TRUE(params.get_compact_network());
+  params.set_compact_network(true);
+  params.save_to_project();
+  EXPECT_EQ(std::string(project->get_parameters(Parameters::DEEPSSM_PARAMS).get("train_encoder_pool_size", "")),
+            "2,2,2");
+
+  // turning it off removes the key; turning it back on picks the automatic grid
+  params.set_compact_network(false);
+  EXPECT_FALSE(params.get_compact_network());
+  params.set_compact_network(true);
+  params.save_to_project();
+  EXPECT_EQ(std::string(project->get_parameters(Parameters::DEEPSSM_PARAMS).get("train_encoder_pool_size", "")),
+            "auto");
 }
