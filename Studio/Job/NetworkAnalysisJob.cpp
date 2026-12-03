@@ -34,6 +34,7 @@ void NetworkAnalysisJob::run() {
   network_analysis.attr("set_pvalue_of_interest")(pvalue_of_interest_);
   network_analysis.attr("set_pvalue_threshold")(pvalue_threshold_);
   network_analysis.attr("set_num_iterations")(num_iterations_);
+  network_analysis.attr("set_one_sample")(one_sample_);
 
   py::object res = network_analysis.attr("run")();
 
@@ -72,6 +73,9 @@ void NetworkAnalysisJob::set_target_group_values(std::string value1, std::string
   target_group_value1_ = value1;
   target_group_value2_ = value2;
 }
+
+//---------------------------------------------------------------------------
+void NetworkAnalysisJob::set_one_sample(bool one_sample) { one_sample_ = one_sample; }
 
 //---------------------------------------------------------------------------
 void NetworkAnalysisJob::set_pvalue_of_interest(double pvalue_of_interest) { pvalue_of_interest_ = pvalue_of_interest; }
