@@ -15,6 +15,8 @@ class NetworkAnalysisJob : public Job {
 
   //! Set the two group values to compare
   void set_target_group_values(std::string value1, std::string value2);
+  //! Test the first group value against zero instead of comparing two groups
+  void set_one_sample(bool one_sample);
   void set_pvalue_of_interest(double pvalue_of_interest);
   void set_pvalue_threshold(double pvalue_threshold);
   void set_num_iterations(int num_iterations);
@@ -35,5 +37,6 @@ class NetworkAnalysisJob : public Job {
   double pvalue_of_interest_ = 0;
   double pvalue_threshold_ = 0;
   int num_iterations_ = 0;
+  bool one_sample_ = false;
 };
 }  // namespace shapeworks

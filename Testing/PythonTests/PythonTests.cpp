@@ -270,6 +270,10 @@ TEST(pythonTests, coverageTest) {
   run_test("coverage.py");
 }
 
+TEST(pythonTests, networkAnalysisOneSampleTest) {
+  run_test("network_analysis_one_sample.py");
+}
+
 TEST(pythonTests, distanceTest) {
   run_test("distance.py");
 }
