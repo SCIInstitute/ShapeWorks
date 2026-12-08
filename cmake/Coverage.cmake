@@ -21,6 +21,14 @@ message(STATUS "Coverage instrumentation enabled")
 add_compile_options(--coverage -O0 -g)
 add_link_options(--coverage)
 
+# Only instrument ShapeWorks sources. Otherwise the ITK/VTK/Eigen header templates compiled into
+# ShapeWorks files get (atomic, under -pthread) counters in their multithreaded inner loops, which
+# makes the test run many times slower and only measures code the report filters out anyway.
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+  string(REGEX REPLACE "([][+.*()^$?|\\\\])" "\\\\\\1" SW_SOURCE_DIR_REGEX "${CMAKE_SOURCE_DIR}")
+  add_compile_options("-fprofile-filter-files=${SW_SOURCE_DIR_REGEX}/.*")
+endif()
+
 if(APPLE)
   execute_process(COMMAND xcrun -f llvm-cov OUTPUT_VARIABLE LLVM_COV OUTPUT_STRIP_TRAILING_WHITESPACE)
   set(SW_GCOV_DEFAULT "${LLVM_COV} gcov")
