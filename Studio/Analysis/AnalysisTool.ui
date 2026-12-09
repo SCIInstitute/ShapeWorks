@@ -750,14 +750,24 @@ QWidget#particles_panel {
                             </property>
                            </widget>
                           </item>
-                          <item row="4" column="0" colspan="2">
+                          <item row="4" column="0" colspan="3">
+                           <widget class="QCheckBox" name="network_one_sample">
+                            <property name="toolTip">
+                             <string>Test whether Group 1's feature differs from zero, instead of comparing Group 1 with Group 2. Use for features that are already a change within each subject, such as a signed rate between two timepoints.</string>
+                            </property>
+                            <property name="text">
+                             <string>One-sample (Group 1 vs. zero)</string>
+                            </property>
+                           </widget>
+                          </item>
+                          <item row="5" column="0" colspan="2">
                            <widget class="QCheckBox" name="network_analysis_display">
                             <property name="text">
                              <string>Display</string>
                             </property>
                            </widget>
                           </item>
-                          <item row="4" column="2">
+                          <item row="5" column="2">
                            <widget class="QWidget" name="network_display_option_widget" native="true">
                             <layout class="QGridLayout" name="gridLayout_22">
                              <item row="0" column="0">
@@ -780,7 +790,7 @@ QWidget#particles_panel {
                             </layout>
                            </widget>
                           </item>
-                          <item row="5" column="0" colspan="3">
+                          <item row="6" column="0" colspan="3">
                            <widget class="QPushButton" name="network_analysis_button">
                             <property name="enabled">
                              <bool>true</bool>
@@ -799,7 +809,7 @@ QWidget#particles_panel {
                             </property>
                            </widget>
                           </item>
-                          <item row="6" column="0" colspan="3">
+                          <item row="7" column="0" colspan="3">
                            <widget class="QWidget" name="network_progress_widget" native="true">
                             <layout class="QGridLayout" name="gridLayout_23">
                              <item row="2" column="0">

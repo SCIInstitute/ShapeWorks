@@ -611,6 +611,7 @@ void AnalysisTool::network_analysis_clicked() {
   network_analysis_job_->set_pvalue_of_interest(ui_->network_pvalue_of_interest->text().toDouble());
   network_analysis_job_->set_pvalue_threshold(ui_->network_pvalue_threshold->text().toDouble());
   network_analysis_job_->set_num_iterations(ui_->network_iterations->text().toInt());
+  network_analysis_job_->set_one_sample(ui_->network_one_sample->isChecked());
 
   connect(network_analysis_job_.data(), &NetworkAnalysisJob::progress, this,
           &AnalysisTool::handle_network_analysis_progress);
@@ -1214,6 +1215,7 @@ void AnalysisTool::load_settings() {
   ui_->network_pvalue_of_interest->setText(QString::number(pvalue_of_interest));
   ui_->network_pvalue_threshold->setText(
       QString::number(static_cast<double>(params.get("network_pvalue_threshold", 0.05))));
+  ui_->network_one_sample->setChecked(params.get("network_one_sample", false));
 
   ui_->mesh_warp_sample_spinbox->setValue(params.get(MESH_WARP_TEMPLATE_INDEX, -1));
   ui_->warp_method_combo->setCurrentIndex(params.get(MESH_WARP_METHOD, preferences_.get_warp_method()));
@@ -1238,6 +1240,7 @@ void AnalysisTool::store_settings() {
   params.set("network_iterations", ui_->network_iterations->text().toStdString());
   params.set("network_pvalue_of_interest", ui_->network_pvalue_of_interest->text().toStdString());
   params.set("network_pvalue_threshold", ui_->network_pvalue_threshold->text().toStdString());
+  params.set("network_one_sample", ui_->network_one_sample->isChecked());
   params.set("current_regression_column", ui_->regression_combo->currentText().toStdString());
 
   session_->get_project()->set_parameters(Parameters::ANALYSIS_PARAMS, params);

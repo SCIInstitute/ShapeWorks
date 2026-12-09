@@ -53,8 +53,15 @@ The Network Analysis tool provides a method to statistically analyze data captur
 | P-value Threshold | The initial p-value used to threshold particles as an initial step to the evaluation of cluster size. Only modify from 0.05 for adjusted statistical assumptions.|
 | Cluster P-value   | The cluster p-value defines the p-value used to identify significant clusters for the group. Traditional statistics would assume a p-value of 0.05.              |
 | Permutations      | This is the number of permutations used in the analysis. The maximum value is driven by the sample size, however 10,000 is generally considered acceptably large.|
+| One-sample        | Test whether Group 1's feature differs from zero, instead of comparing Group 1 with Group 2. See below.                                                         |
 | Display           | Choose to display Network Analysis output or SPM1D                                                                                                               |
 
+
+#### One-sample analysis
+
+Check **One-sample** when the feature is already a change within each subject, such as a signed wear rate between two timepoints, and the question is where it differs from zero. Only the subjects in Group 1 are analyzed. Each particle gets a one-sample t-test, and the cluster threshold comes from randomly flipping the sign of each subject's values, rather than shuffling group labels. Positive and negative clusters are found separately, so a region of loss next to a region of gain is not merged into one cluster.
+
+The feature must be signed, so that zero means no change. A feature that is never negative, such as an absolute distance, will appear significant everywhere. A two-sided test at a cluster p-value of 0.05 needs at least 6 subjects, because n subjects give only 2<sup>n-1</sup> distinct sign flips.
 
 After running the Network Analysis, you can enable the display of values with the "Display" checkbox:
 
