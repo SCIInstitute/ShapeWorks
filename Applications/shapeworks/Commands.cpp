@@ -625,19 +625,20 @@ bool DeepSSMCommand::execute(const optparse::Values& options, SharedCommandData&
   int num_workers = static_cast<int>(options.get("num_workers"));
   int aug_processes = static_cast<int>(options.get("aug_processes"));
 
-  std::cout << "Prep step:    " << (do_prep ? "on" : "off") << "\n";
-  std::cout << "Augment step: " << (do_augment ? "on" : "off") << "\n";
-  std::cout << "Train step:   " << (do_train ? "on" : "off") << "\n";
-  std::cout << "Test step:    " << (do_test ? "on" : "off") << "\n";
-  std::cout << "Num dataloader workers:  " << num_workers << "\n";
-  std::cout << "Augmentation processes:  " << (aug_processes == 0 ? QThread::idealThreadCount() : aug_processes) << "\n";
-
+  // If no steps were requested, run them all
   if (!do_prep && !do_augment && !do_train && !do_test) {
     do_prep = true;
     do_augment = true;
     do_train = true;
     do_test = true;
   }
+
+  std::cout << "Prep step:    " << (do_prep ? "on" : "off") << "\n";
+  std::cout << "Augment step: " << (do_augment ? "on" : "off") << "\n";
+  std::cout << "Train step:   " << (do_train ? "on" : "off") << "\n";
+  std::cout << "Test step:    " << (do_test ? "on" : "off") << "\n";
+  std::cout << "Num dataloader workers:  " << num_workers << "\n";
+  std::cout << "Augmentation processes:  " << (aug_processes == 0 ? QThread::idealThreadCount() : aug_processes) << "\n";
 
   ProjectHandle project = std::make_shared<Project>();
   project->load(project_file);
