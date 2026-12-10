@@ -7442,6 +7442,7 @@
 <li><em>Show distance on surface</em> colors each sample's surface and particles by the per-vertex distance, so a bad region can be located and not just detected</li>
 <li>Samples can be sorted by mean, median, p99 or max distance, or by how localized the error is, which surfaces swapped-correspondence cases whose mean distance still looks healthy; <em>Sort samples in view</em> applies the same ranking to the All Samples grid so the challenging shapes come up first, and clicking a row shows that sample on its own, or returns to all samples if it is already showing</li>
 <li>The quality chart plots the ranked metric together with the tail of the distribution on a log axis, with median and p95 marked, so a small badly reconstructed patch stays visible even when it barely moves the mean</li>
+<li>Network analysis has a one-sample option that tests whether one group's feature differs from zero, for features that are already a change within each subject, such as a signed wear rate (#2738)</li>
 <li>Result tables can be right-clicked to copy their contents to the clipboard as CSV, with the header row and proper quoting of values containing a comma or a quote</li>
 </ul>
 </li>
