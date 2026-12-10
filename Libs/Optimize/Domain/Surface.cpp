@@ -266,12 +266,9 @@ PointType Surface::geodesic_walk(PointType p, int idx, VectorType vector) const 
 
   // update cache
   if (idx >= 0 && ending_face >= 0) {
-    if (idx >= particle_triangles_.size()) {
-      particle_triangles_.resize(idx + 1, -1);
-      particle_face_query_pts_.resize(idx + 1);
-      particle_face_closest_pts_.resize(idx + 1);
-    }
+    resize_particle_caches(idx);
 
+    particle_previous_triangles_[idx] = face_index;
     particle_triangles_[idx] = ending_face;
     // new_point_pt is on ending_face, so seed the per-particle face cache so the next
     // get_triangle_for_point(new_point_pt, idx, ...) hits without a cell_locator query.
@@ -363,11 +360,7 @@ int Surface::get_triangle_for_point(const double pt[3], int idx, double closest_
   // given a guess, just check whether it is still valid.
   if (idx >= 0) {
     // ensure that the caches have enough elements. these will never be resized to more than the number of particles.
-    if (idx >= particle_triangles_.size()) {
-      particle_triangles_.resize(idx + 1, -1);
-      particle_face_query_pts_.resize(idx + 1);
-      particle_face_closest_pts_.resize(idx + 1);
-    }
+    resize_particle_caches(idx);
 
     const int guess = particle_triangles_[idx];
 
@@ -397,6 +390,17 @@ int Surface::get_triangle_for_point(const double pt[3], int idx, double closest_
         return guess;
       }
     }
+    // pt is back on the face it was on before the last walk (a rejected move)
+    const int previous = particle_previous_triangles_[idx];
+    if (previous != -1 && previous != guess && is_in_triangle(pt, previous)) {
+      particle_triangles_[idx] = previous;
+      for (int i = 0; i < 3; i++) {
+        closest_point[i] = pt[i];
+        particle_face_query_pts_[idx][i] = pt[i];
+        particle_face_closest_pts_[idx][i] = pt[i];
+      }
+      return previous;
+    }
   }
 
   // double closest_point[3];//the coordinates of the closest point will be returned here
@@ -419,6 +423,17 @@ int Surface::get_triangle_for_point(const double pt[3], int idx, double closest_
 
   assert(cell_id >= 0);
   return cell_id;
+}
+
+//---------------------------------------------------------------------------
+void Surface::resize_particle_caches(int idx) const {
+  // these will never be resized to more than the number of particles
+  if (idx >= static_cast<int>(particle_triangles_.size())) {
+    particle_triangles_.resize(idx + 1, -1);
+    particle_previous_triangles_.resize(idx + 1, -1);
+    particle_face_query_pts_.resize(idx + 1);
+    particle_face_closest_pts_.resize(idx + 1);
+  }
 }
 
 //---------------------------------------------------------------------------
@@ -812,11 +827,7 @@ NormalType Surface::calculate_normal_at_point(PointType p, int idx) const {
 //---------------------------------------------------------------------------
 void Surface::invalidate_particle(int idx) {
   assert(idx >= 0); // should always be passed a valid particle
-  if (idx >= particle_triangles_.size()) {
-    particle_triangles_.resize(idx + 1, -1);
-    particle_face_query_pts_.resize(idx + 1);
-    particle_face_closest_pts_.resize(idx + 1);
-  }
+  resize_particle_caches(idx);
   particle_triangles_[idx] = -1;
   geo_lq_cached_ = false;
 }
