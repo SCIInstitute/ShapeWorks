@@ -68,6 +68,7 @@ class Surface {
     void compute_grad_normals(const Eigen::MatrixXd& V, const Eigen::MatrixXi& F) const;
 
     int get_triangle_for_point(const double pt[3], int idx, double closest_point[3]) const;
+    void resize_particle_caches(int idx) const;
 
     Eigen::Vector3d project_vector_to_face(const Eigen::Vector3d& normal, const Eigen::Vector3d& vector) const;
 
@@ -120,6 +121,9 @@ class Surface {
     // pt is queried again, instead of re-running cell_locator_->FindClosestPoint.
     mutable std::vector<PointType> particle_face_query_pts_;
     mutable std::vector<PointType> particle_face_closest_pts_;
+    // Face each particle was on before its last geodesic walk. A rejected move puts the particle back there, so
+    // this second guess avoids a cell_locator_ query when it is looked up again.
+    mutable std::vector<int> particle_previous_triangles_;
     mutable std::vector<NormalType> particle_normals_;
     mutable std::vector<PointType> particle_positions_;
     mutable std::vector<double> particle_neighboorhood_;
