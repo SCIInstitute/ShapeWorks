@@ -27,9 +27,11 @@ using CacheList = std::list<MeshWorkItem>;
 class MeshCache {
  public:
   MeshCache();
+  ~MeshCache();
 
   void set_cache_enabled(bool enabled) { cache_enabled_ = enabled; }
 
+  //! Set the memory the cache may use, as a percentage of the ShapeWorks memory limit
   void set_memory_percent(int percent) { cache_memory_percent_ = percent; }
 
   MeshHandle get_mesh(const MeshWorkItem& vector);
@@ -39,28 +41,28 @@ class MeshCache {
   void clear();
 
  private:
-  void freeSpaceForAmount(size_t allocation);
+  void free_space_for_amount(size_t allocation);
 
-  static long long get_total_physical_memory();
-  static long long get_total_addressable_memory();
-  static long long get_total_addressable_physical_memory();
+  //! Evict least recently used meshes until at least 'amount' bytes are freed (or the cache is empty).  The
+  //! mutex must be held.
+  void evict(size_t amount);
 
   // mesh cache
   CacheMap mesh_cache_;
 
-  // lrc list
+  // least recently used list, most recently used at the front
   CacheList cache_list_;
 
   // size of memory in use by the cache
   size_t current_memory_size_ = 0;
-
-  // maximum memory
-  long long max_memory_ = 0;
 
   // for concurrent access
   QMutex mutex_;
 
   bool cache_enabled_ = true;
   int cache_memory_percent_ = 0;
+
+  // id of this cache's MemoryMonitor releaser
+  int releaser_id_ = -1;
 };
 }  // namespace shapeworks

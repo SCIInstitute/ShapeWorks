@@ -29,6 +29,7 @@ class PreferencesWindow : public QDialog {
  public Q_SLOTS:
   void on_mesh_cache_enabled_stateChanged(int state);
   void on_mesh_cache_memory_valueChanged(int value);
+  void on_memory_limit_valueChanged(int value);
   void on_color_scheme_currentIndexChanged(int index);
   void on_pca_range_valueChanged(double value);
   void on_pca_steps_valueChanged(int value);
@@ -48,6 +49,10 @@ class PreferencesWindow : public QDialog {
 
  private:
   void update_labels();
+
+  //! Text for the memory limit and mesh cache values, e.g. "19.2 GB of 96.0 GB (20%)"
+  static QString memory_limit_text(int limit_percent);
+  static QString mesh_cache_text(int limit_percent, int cache_percent);
   Preferences& preferences_;
   Ui_PreferencesWindow* ui_;
 };

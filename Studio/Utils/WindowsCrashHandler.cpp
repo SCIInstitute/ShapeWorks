@@ -13,6 +13,11 @@
  **********************************************************************/
 
 #include <Logging.h>
+#include <MemoryMonitor.h>
+
+#include <algorithm>
+#include <string>
+
 #include "StackWalker.h"
 #include <tchar.h>
 #include <stdio.h>
@@ -135,6 +140,19 @@ static LONG __stdcall CrashHandlerExceptionFilter(EXCEPTION_POINTERS* pExPtrs)
   }
 #endif
 
+  // VTK logs a failed allocation and then usually crashes writing through it, so a crash after one, or while the
+  // system is out of memory, is most likely from running out of memory
+  auto memory = shapeworks::MemoryMonitor::get_system_memory();
+  bool out_of_memory = shapeworks::MemoryMonitor::allocation_failed() ||
+                       pExPtrs->ExceptionRecord->ExceptionCode == STATUS_NO_MEMORY ||
+                       memory.allocatable < (std::max<uint64_t>)(memory.total_physical / 50, 256ull * 1024 * 1024);
+  std::string out_of_memory_message =
+      "ShapeWorks ran out of memory and has to close. To use less memory, try a coarser resample spacing (larger "
+      "voxels), cropping images to the anatomy, a lower memory limit in Preferences, or closing other applications.";
+  if (out_of_memory) {
+    SW_ERROR("{}", out_of_memory_message);
+  }
+
   SW_ERROR("Program crashed, stacktrace:");
 
   StackWalkerToConsole sw;  // output to console
@@ -157,6 +175,9 @@ static LONG __stdcall CrashHandlerExceptionFilter(EXCEPTION_POINTERS* pExPtrs)
   std::string file = shapeworks::Logging::Instance().get_log_filename();
   ShellExecute(0, 0, file.c_str(), 0, 0 , SW_SHOW );
 
+  if (out_of_memory) {
+    FatalAppExitA(-1, out_of_memory_message.c_str());
+  }
   FatalAppExit(-1, lString);
   
   return EXCEPTION_CONTINUE_SEARCH;

@@ -5,6 +5,8 @@
 
 #include "GroomParameters.h"
 
+#include <atomic>
+
 namespace shapeworks {
 
 //! High level groom API.
@@ -99,7 +101,7 @@ class Groom {
 
   ProjectHandle project_;
 
-  bool abort_ = false;
+  std::atomic<bool> abort_{false};
 
   std::mutex mutex_;
 

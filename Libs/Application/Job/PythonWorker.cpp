@@ -115,6 +115,9 @@ void PythonWorker::start_job(QSharedPointer<Job> job) {
     } catch (py::error_already_set& e) {
       SW_ERROR("{}", e.what());
       job->set_failed();
+    } catch (const std::exception& e) {
+      SW_ERROR("{}", e.what());
+      job->set_failed();
     }
     // mark complete even on failure, otherwise anything waiting on the job waits forever
     job->set_complete(true);

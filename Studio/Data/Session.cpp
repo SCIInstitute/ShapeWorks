@@ -74,7 +74,7 @@ void Session::handle_thread_complete() {
 //---------------------------------------------------------------------------
 void Session::handle_clear_cache() {
   mesh_manager_->set_cache_enabled(preferences_.get_cache_enabled());
-  mesh_manager_->set_cache_memory_percent(preferences_.get_memory_cache_percent());
+  mesh_manager_->set_cache_memory_percent(preferences_.get_mesh_cache_percent_of_limit());
   mesh_manager_->set_parallel_enabled(preferences_.get_parallel_enabled());
   mesh_manager_->set_num_threads(preferences_.get_num_threads());
 

@@ -5,6 +5,7 @@
 #endif
 
 // std
+#include <atomic>
 #include <map>
 #include <string>
 #include <vector>
@@ -550,7 +551,7 @@ class Optimize {
   std::vector<int> m_spheres_per_input;
 
   bool m_file_output_enabled = true;
-  bool m_aborted = false;
+  std::atomic<bool> m_aborted{false};
   std::vector<std::array<itk::Point<double>, 3>> m_cut_planes;
 
   int m_total_iterations = 0;

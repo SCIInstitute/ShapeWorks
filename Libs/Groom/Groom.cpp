@@ -2,6 +2,7 @@
 #include <GroomParameters.h>
 #include <Image/Image.h>
 #include <Logging.h>
+#include <MemoryMonitor.h>
 #include <Mesh/Mesh.h>
 #include <Mesh/MeshUtils.h>
 #include <Optimize/Constraints/Constraints.h>
@@ -16,7 +17,9 @@
 #include <vtkPointSet.h>
 
 #include <boost/filesystem.hpp>
+#include <chrono>
 #include <mutex>
+#include <thread>
 #include <vector>
 
 using namespace shapeworks;
@@ -64,9 +67,30 @@ bool Groom::run() {
   // report them once the loop has finished.
   std::mutex error_mutex;
   std::vector<std::string> errors;
+  std::atomic<bool> allocation_failed = false;
+
+  // stop cleanly, rather than crash, if the system is about to run out of memory
+  MemoryMonitor memory_monitor("grooming", [this] { abort_ = true; });
+
+  // subjects being groomed right now
+  std::atomic<int> active_subjects = 0;
+  std::atomic<bool> logged_memory_wait = false;
 
   tbb::parallel_for(tbb::blocked_range<size_t>{0, subjects.size()}, [&](const tbb::blocked_range<size_t>& r) {
     for (size_t i = r.begin(); i < r.end(); ++i) {
+      // Hold off starting another subject while ShapeWorks is over its memory limit, as long as other subjects
+      // are still grooming and will release their memory when they finish.  Caches give memory back first.
+      if (MemoryMonitor::is_over_limit()) {
+        MemoryMonitor::release_memory_to(MemoryMonitor::get_memory_limit());
+      }
+      while (!abort_ && active_subjects > 0 && MemoryMonitor::is_over_limit()) {
+        if (!logged_memory_wait.exchange(true)) {
+          SW_LOG("ShapeWorks is at its memory limit ({}); grooming fewer subjects at once",
+                 MemoryMonitor::format_bytes(MemoryMonitor::get_memory_limit()));
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(250));
+      }
+      active_subjects++;
       try {
         for (int domain = 0; domain < project_->get_number_of_domains_per_subject(); domain++) {
           if (abort_) {
@@ -116,14 +140,23 @@ bool Groom::run() {
             }
           }
         }
+      } catch (const std::bad_alloc&) {
+        success = false;
+        allocation_failed = true;
+        SW_ERROR("Grooming failed for subject '{}': out of memory", subjects[i]->get_display_name());
       } catch (const std::exception& e) {
         success = false;
         std::scoped_lock lock(error_mutex);
         errors.push_back(fmt::format("{}: {}", subjects[i]->get_display_name(), e.what()));
         SW_ERROR("Grooming failed for subject '{}': {}", subjects[i]->get_display_name(), e.what());
       }
+      active_subjects--;
     }
   });
+
+  if (allocation_failed || memory_monitor.ran_out_of_memory()) {
+    throw std::runtime_error(memory_monitor.out_of_memory_message());
+  }
 
   if (!errors.empty()) {
     throw std::runtime_error(fmt::format("Grooming failed for {} subject(s). First error: {}", errors.size(),
@@ -136,6 +169,10 @@ bool Groom::run() {
 
   if (success && !run_alignment()) {
     success = false;
+  }
+
+  if (memory_monitor.ran_out_of_memory()) {
+    throw std::runtime_error(memory_monitor.out_of_memory_message());
   }
 
   increment_progress(10);  // alignment complete

@@ -2,6 +2,7 @@
 #include <Data/ShapeWorksWorker.h>
 #include <Groom/Groom.h>
 #include <Logging.h>
+#include <MemoryMonitor.h>
 #include <Profiling.h>
 #include <Optimize/Optimize.h>
 #include <Optimize/OptimizeParameters.h>
@@ -34,6 +35,11 @@ void ShapeworksWorker::process() {
       try {
         TIME_SCOPE("studio_groom");
         this->groom_->run();
+      } catch (std::bad_alloc&) {
+        SW_ERROR("{}", MemoryMonitor::out_of_memory_message("grooming"));
+        Q_EMIT failure();
+        Q_EMIT finished();
+        return;
       } catch (itk::ExceptionObject& ex) {
         SW_ERROR("{}", std::string("ITK Exception: ") + ex.GetDescription());
         Q_EMIT failure();
@@ -63,6 +69,11 @@ void ShapeworksWorker::process() {
         this->optimize_parameters_->set_up_optimize(this->optimize_.data());
         SW_LOG("Optimizing correspondence...");
         this->optimize_->Run();
+      } catch (std::bad_alloc&) {
+        SW_ERROR("{}", MemoryMonitor::out_of_memory_message("optimizing"));
+        Q_EMIT failure();
+        Q_EMIT finished();
+        return;
       } catch (std::runtime_error e) {
         SW_ERROR("{}", e.what());
         Q_EMIT failure();
@@ -108,6 +119,10 @@ void ShapeworksWorker::process() {
           this->session_->get_mesh_manager()->get_surface_reconstructor(i)->initializeReconstruction(
               local, global, distance_transforms, this->max_angle_, this->decimation_percent_, this->num_clusters_);
         }
+      } catch (std::bad_alloc&) {
+        SW_ERROR("{}", MemoryMonitor::out_of_memory_message("warping to mean space"));
+        Q_EMIT finished();
+        return;
       } catch (std::runtime_error e) {
         if (std::string(e.what()).find_first_of("Warning") != std::string::npos) {
           SW_WARN("{}", e.what());

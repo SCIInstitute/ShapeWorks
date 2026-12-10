@@ -1,6 +1,12 @@
 #include "Testing.h"
 
 #include "EigenUtils.h"
+#include "MemoryMonitor.h"
+
+#include <atomic>
+#include <chrono>
+#include <thread>
+#include <vector>
 
 using namespace shapeworks;
 
@@ -111,4 +117,79 @@ TEST(UtilsTests, eigen44ToItkTransform)
   // the transform
   for (size_t j=0; j<3; j++)
     ASSERT_TRUE(eigen_mat(3, j) == p[3*3+j]);
+}
+
+TEST(UtilsTests, memoryQueries)
+{
+  auto system = MemoryMonitor::get_system_memory();
+  ASSERT_GT(system.total_physical, 0u);
+  ASSERT_GT(system.available_physical, 0u);
+  ASSERT_LE(system.available_physical, system.total_physical);
+  ASSERT_GT(system.allocatable, 0u);
+
+  // touch 256 MB and check this process' memory grows to cover it
+  uint64_t before = MemoryMonitor::get_process_memory();
+  ASSERT_GT(before, 0u);
+  std::vector<char> block(256ull * 1024 * 1024, 1);
+  uint64_t after = MemoryMonitor::get_process_memory();
+  ASSERT_GT(after, before + 200ull * 1024 * 1024);
+  ASSERT_EQ(block[block.size() - 1], 1);
+}
+
+TEST(UtilsTests, memoryLimit)
+{
+  int original = MemoryMonitor::get_memory_limit_percent();
+
+  MemoryMonitor::set_memory_limit_percent(50);
+  ASSERT_EQ(MemoryMonitor::get_memory_limit(), MemoryMonitor::get_total_physical_memory() / 100 * 50);
+
+  MemoryMonitor::set_memory_limit_percent(1);
+  uint64_t one_percent = MemoryMonitor::get_memory_limit();
+  std::vector<char> block(one_percent + 64ull * 1024 * 1024, 1);
+  ASSERT_TRUE(MemoryMonitor::is_over_limit());
+
+  MemoryMonitor::set_memory_limit_percent(200);  // clamped
+  ASSERT_EQ(MemoryMonitor::get_memory_limit_percent(), 100);
+  ASSERT_FALSE(MemoryMonitor::is_over_limit());
+
+  MemoryMonitor::set_memory_limit_percent(original);
+}
+
+TEST(UtilsTests, memoryMonitorScope)
+{
+  // the monitor thread starts and stops cleanly, and has nothing to report on a healthy system
+  std::atomic<bool> called = false;
+  {
+    MemoryMonitor monitor("testing", [&] { called = true; });
+    std::this_thread::sleep_for(std::chrono::milliseconds(600));
+    ASSERT_FALSE(monitor.ran_out_of_memory());
+  }
+  ASSERT_FALSE(called);
+  ASSERT_NE(MemoryMonitor::out_of_memory_message("grooming").find("ran out of memory while grooming"),
+            std::string::npos);
+  ASSERT_TRUE(MemoryMonitor::is_allocation_failure_message("vtkAOSDataArrayTemplate: Unable to allocate 123 elements"));
+  ASSERT_FALSE(MemoryMonitor::is_allocation_failure_message("Could not read file"));
+}
+
+TEST(UtilsTests, memoryReleasers)
+{
+  // a registered releaser is asked to give memory back until the process is under the target
+  std::vector<char> cache(256ull * 1024 * 1024, 1);
+  uint64_t asked = 0;
+  int id = MemoryMonitor::add_memory_releaser([&](uint64_t amount) {
+    asked = amount;
+    std::vector<char>().swap(cache);
+  });
+
+  MemoryMonitor::release_memory_to(0);
+  ASSERT_GT(asked, 0u);
+  ASSERT_TRUE(cache.empty());
+
+  // nothing is asked once under the target, or after the releaser is removed
+  asked = 0;
+  MemoryMonitor::release_memory_to(UINT64_MAX);
+  ASSERT_EQ(asked, 0u);
+  MemoryMonitor::remove_memory_releaser(id);
+  MemoryMonitor::release_memory_to(0);
+  ASSERT_EQ(asked, 0u);
 }
