@@ -70,6 +70,10 @@ class MemoryMonitor {
 
   static constexpr int DEFAULT_MEMORY_LIMIT_PERCENT = 75;
 
+  //! Extra text for the memory limit warning, e.g. where the limit can be changed.  Empty by default, as the
+  //! command line and Python have no way to change it.
+  static void set_limit_hint(const std::string& hint);
+
   //! Register a function that frees up to the given number of bytes (e.g. by evicting cached meshes) when
   //! ShapeWorks is near its memory limit.  Returns an id for remove_memory_releaser.
   static int add_memory_releaser(std::function<void(uint64_t)> releaser);

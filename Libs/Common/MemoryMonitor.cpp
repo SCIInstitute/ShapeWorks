@@ -34,13 +34,21 @@ constexpr auto POLL_INTERVAL = std::chrono::milliseconds(500);
 
 // for when ShapeWorks reaches its own limit
 const char* LIMIT_HINT =
-    "To use less memory, try a coarser resample spacing (larger voxels) or cropping images to the anatomy. The "
-    "limit can be raised in Studio's Preferences.";
+    "To use less memory, try a coarser resample spacing (larger voxels) or cropping images to the anatomy.";
+
+// set by the application, e.g. where the limit can be changed
+std::mutex limit_hint_mutex;
+std::string limit_hint_extra;
 
 // for when the system as a whole is short of memory
 const char* SYSTEM_HINT =
     "To use less memory, try a coarser resample spacing (larger voxels), cropping images to the anatomy, or "
     "closing other applications.";
+
+std::string limit_hint() {
+  std::scoped_lock lock(limit_hint_mutex);
+  return limit_hint_extra.empty() ? LIMIT_HINT : std::string(LIMIT_HINT) + " " + limit_hint_extra;
+}
 
 //! Functions that give memory back (e.g. caches), by id
 struct MemoryReleasers {
@@ -135,7 +143,7 @@ void MemoryMonitor::check() {
     if (limit > 0 && used > warn_level) {
       warned_limit_ = true;
       SW_WARN("ShapeWorks is running low on memory while {}: using {} of its {} limit. {}", activity_,
-              format_bytes(used), format_bytes(limit), LIMIT_HINT);
+              format_bytes(used), format_bytes(limit), limit_hint());
     }
   }
 
@@ -245,6 +253,12 @@ void MemoryMonitor::set_memory_limit_percent(int percent) { memory_limit_percent
 
 //---------------------------------------------------------------------------
 uint64_t MemoryMonitor::get_memory_limit() { return get_total_physical_memory() / 100 * memory_limit_percent_; }
+
+//---------------------------------------------------------------------------
+void MemoryMonitor::set_limit_hint(const std::string& hint) {
+  std::scoped_lock lock(limit_hint_mutex);
+  limit_hint_extra = hint;
+}
 
 //---------------------------------------------------------------------------
 int MemoryMonitor::add_memory_releaser(std::function<void(uint64_t)> releaser) {

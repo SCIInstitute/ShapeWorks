@@ -20,6 +20,7 @@ Preferences::Preferences() : settings_("Scientific Computing and Imaging Institu
   settings_.setFallbacksEnabled(false);
   update_threads();
   shapeworks::MemoryMonitor::set_memory_limit_percent(get_memory_limit_percent());
+  shapeworks::MemoryMonitor::set_limit_hint("The limit can be raised in Preferences.");
 }
 
 //-----------------------------------------------------------------------------
