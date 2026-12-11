@@ -9,7 +9,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # Unzip test data if not already extracted
 if [ ! -d "${DATA}/deepssm" ]; then
-    unzip -q "${DATA}/deepssm_test_data.zip" -d "${DATA}/deepssm"
+    python3 -m zipfile -e "${DATA}/deepssm_test_data.zip" "${DATA}/deepssm"
 fi
 
 cd "${DATA}/deepssm/projects"

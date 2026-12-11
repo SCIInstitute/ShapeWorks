@@ -126,9 +126,9 @@ jobs:
       run: |
         mkdir -p /c/tools/bin
         curl -fsSL -o ninja.zip https://github.com/ninja-build/ninja/releases/download/v1.12.1/ninja-win.zip
-        unzip -o -q ninja.zip -d /c/tools/bin
+        7z x -y -bso0 -oC:/tools/bin ninja.zip
         curl -fsSL -o ccache.zip https://github.com/ccache/ccache/releases/download/v4.10.2/ccache-4.10.2-windows-x86_64.zip
-        unzip -o -q -j ccache.zip '*/ccache.exe' -d /c/tools/bin
+        7z e -y -bso0 -r -oC:/tools/bin ccache.zip ccache.exe
         rm ninja.zip ccache.zip
         echo 'C:\tools\bin' >> $GITHUB_PATH
 
@@ -249,7 +249,7 @@ jobs:
         DATA="${GITHUB_WORKSPACE}/Testing/data"
         if [ ! -d "${DATA}/deepssm/projects" ]; then
             if [ -f "${DATA}/deepssm_test_data.zip" ]; then
-                unzip -q "${DATA}/deepssm_test_data.zip" -d "${DATA}/deepssm"
+                python3 -m zipfile -e "${DATA}/deepssm_test_data.zip" "${DATA}/deepssm"
             else
                 echo "No DeepSSM test data at ${DATA}"
                 exit 0
