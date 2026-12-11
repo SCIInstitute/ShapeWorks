@@ -32,7 +32,13 @@ constexpr uint64_t MB = 1024ull * 1024ull;
 // how often the monitor thread checks memory
 constexpr auto POLL_INTERVAL = std::chrono::milliseconds(500);
 
-const char* MEMORY_HINT =
+// for when ShapeWorks reaches its own limit
+const char* LIMIT_HINT =
+    "To use less memory, try a coarser resample spacing (larger voxels) or cropping images to the anatomy. The "
+    "limit can be raised in Studio's Preferences.";
+
+// for when the system as a whole is short of memory
+const char* SYSTEM_HINT =
     "To use less memory, try a coarser resample spacing (larger voxels), cropping images to the anatomy, or "
     "closing other applications.";
 
@@ -129,7 +135,7 @@ void MemoryMonitor::check() {
     if (limit > 0 && used > warn_level) {
       warned_limit_ = true;
       SW_WARN("ShapeWorks is running low on memory while {}: using {} of its {} limit. {}", activity_,
-              format_bytes(used), format_bytes(limit), MEMORY_HINT);
+              format_bytes(used), format_bytes(limit), LIMIT_HINT);
     }
   }
 
@@ -138,7 +144,7 @@ void MemoryMonitor::check() {
   if (is_low && !warned_low_) {
     warned_low_ = true;
     SW_WARN("The system is running low on memory while {}: {} of {} available. {}", activity_,
-            format_bytes(system.available_physical), format_bytes(system.total_physical), MEMORY_HINT);
+            format_bytes(system.available_physical), format_bytes(system.total_physical), SYSTEM_HINT);
   }
 
   // swapping is slow but works, so it only warrants a warning
@@ -146,7 +152,7 @@ void MemoryMonitor::check() {
       system.swap_used > initial_swap_used_ + 512 * MB) {
     warned_swap_ = true;
     SW_WARN("The system is swapping memory to disk while {} ({} swapped), so ShapeWorks will run much slower. {}",
-            activity_, format_bytes(system.swap_used), MEMORY_HINT);
+            activity_, format_bytes(system.swap_used), SYSTEM_HINT);
   }
 }
 
@@ -277,7 +283,7 @@ bool MemoryMonitor::is_allocation_failure_message(const std::string& text) {
 
 //---------------------------------------------------------------------------
 std::string MemoryMonitor::out_of_memory_message(const std::string& activity) {
-  return fmt::format("ShapeWorks ran out of memory while {}. {}", activity, MEMORY_HINT);
+  return fmt::format("ShapeWorks ran out of memory while {}. {}", activity, SYSTEM_HINT);
 }
 
 //---------------------------------------------------------------------------
