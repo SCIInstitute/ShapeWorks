@@ -19,7 +19,7 @@ CONFIGS="default tl_net fine_tune tl_net_fine_tune"
 
 # Unzip test data if not already extracted
 if [ ! -d "${DATA_DIR}/deepssm" ]; then
-    unzip -q "${DATA_DIR}/deepssm_test_data.zip" -d "${DATA_DIR}/deepssm"
+    python3 -m zipfile -e "${DATA_DIR}/deepssm_test_data.zip" "${DATA_DIR}/deepssm"
 fi
 
 cd "${DATA_DIR}/deepssm/projects"
