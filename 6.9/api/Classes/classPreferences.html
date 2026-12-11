@@ -4843,10 +4843,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#function-get_memory_cache_percent" class="md-nav__link">
+  <a href="#function-get_mesh_cache_percent_of_limit" class="md-nav__link">
     <span class="md-ellipsis">
       
-        function get_memory_cache_percent
+        function get_mesh_cache_percent_of_limit
       
     </span>
   </a>
@@ -4854,10 +4854,32 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#function-set_memory_cache_percent" class="md-nav__link">
+  <a href="#function-set_mesh_cache_percent_of_limit" class="md-nav__link">
     <span class="md-ellipsis">
       
-        function set_memory_cache_percent
+        function set_mesh_cache_percent_of_limit
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-get_memory_limit_percent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function get_memory_limit_percent
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-set_memory_limit_percent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function set_memory_limit_percent
       
     </span>
   </a>
@@ -5795,11 +5817,19 @@
 </tr>
 <tr>
 <td>int</td>
-<td><strong><a href="classPreferences.html#function-get-memory-cache-percent">get_memory_cache_percent</a></strong>()</td>
+<td><strong><a href="classPreferences.html#function-get-mesh-cache-percent-of-limit">get_mesh_cache_percent_of_limit</a></strong>()<br>Mesh cache memory, as a percentage of the ShapeWorks memory limit.</td>
 </tr>
 <tr>
 <td>void</td>
-<td><strong><a href="classPreferences.html#function-set-memory-cache-percent">set_memory_cache_percent</a></strong>(int value)</td>
+<td><strong><a href="classPreferences.html#function-set-mesh-cache-percent-of-limit">set_mesh_cache_percent_of_limit</a></strong>(int value)</td>
+</tr>
+<tr>
+<td>int</td>
+<td><strong><a href="classPreferences.html#function-get-memory-limit-percent">get_memory_limit_percent</a></strong>()<br>ShapeWorks memory limit, as a percentage of physical memory.</td>
+</tr>
+<tr>
+<td>void</td>
+<td><strong><a href="classPreferences.html#function-set-memory-limit-percent">set_memory_limit_percent</a></strong>(int value)</td>
 </tr>
 <tr>
 <td>int</td>
@@ -6243,11 +6273,21 @@
 <span class="w">    </span><span class="kt">bool</span><span class="w"> </span><span class="n">value</span>
 <span class="p">)</span>
 </code></pre></div>
-<h3 id="function-get_memory_cache_percent">function get_memory_cache_percent</h3>
-<div class="highlight"><pre><span></span><code><span class="kt">int</span><span class="w"> </span><span class="n">get_memory_cache_percent</span><span class="p">()</span>
+<h3 id="function-get_mesh_cache_percent_of_limit">function get_mesh_cache_percent_of_limit</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">int</span><span class="w"> </span><span class="n">get_mesh_cache_percent_of_limit</span><span class="p">()</span>
 </code></pre></div>
-<h3 id="function-set_memory_cache_percent">function set_memory_cache_percent</h3>
-<div class="highlight"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="n">set_memory_cache_percent</span><span class="p">(</span>
+<p>Mesh cache memory, as a percentage of the ShapeWorks memory limit. </p>
+<h3 id="function-set_mesh_cache_percent_of_limit">function set_mesh_cache_percent_of_limit</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="n">set_mesh_cache_percent_of_limit</span><span class="p">(</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">value</span>
+<span class="p">)</span>
+</code></pre></div>
+<h3 id="function-get_memory_limit_percent">function get_memory_limit_percent</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">int</span><span class="w"> </span><span class="n">get_memory_limit_percent</span><span class="p">()</span>
+</code></pre></div>
+<p>ShapeWorks memory limit, as a percentage of physical memory. </p>
+<h3 id="function-set_memory_limit_percent">function set_memory_limit_percent</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="n">set_memory_limit_percent</span><span class="p">(</span>
 <span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">value</span>
 <span class="p">)</span>
 </code></pre></div>
@@ -6535,7 +6575,7 @@
 <span class="p">)</span>
 </code></pre></div>
 <hr />
-<p>Updated on 2026-12-11 at 07:18:10 +0000</p>
+<p>Updated on 2026-12-11 at 20:27:02 +0000</p>
 
 
 

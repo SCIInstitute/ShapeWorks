@@ -4620,6 +4620,7 @@
 <span class="w"> </span><span class="k">public</span><span class="w"> </span><span class="n">Q_SLOTS</span><span class="o">:</span>
 <span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="n">on_mesh_cache_enabled_stateChanged</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">state</span><span class="p">);</span>
 <span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">on_mesh_cache_memory_valueChanged</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">value</span><span class="p">);</span>
+<span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">on_memory_limit_valueChanged</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">value</span><span class="p">);</span>
 <span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">on_color_scheme_currentIndexChanged</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">index</span><span class="p">);</span>
 <span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">on_pca_range_valueChanged</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">value</span><span class="p">);</span>
 <span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">on_pca_steps_valueChanged</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">value</span><span class="p">);</span>
@@ -4639,6 +4640,9 @@
 
 <span class="w"> </span><span class="k">private</span><span class="o">:</span>
 <span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="n">update_labels</span><span class="p">();</span>
+
+<span class="w">  </span><span class="k">static</span><span class="w"> </span><span class="n">QString</span><span class="w"> </span><span class="nf">memory_limit_text</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">limit_percent</span><span class="p">);</span>
+<span class="w">  </span><span class="k">static</span><span class="w"> </span><span class="n">QString</span><span class="w"> </span><span class="nf">mesh_cache_text</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">limit_percent</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">cache_percent</span><span class="p">);</span>
 <span class="w">  </span><span class="n">Preferences</span><span class="o">&amp;</span><span class="w"> </span><span class="n">preferences_</span><span class="p">;</span>
 <span class="w">  </span><span class="n">Ui_PreferencesWindow</span><span class="o">*</span><span class="w"> </span><span class="n">ui_</span><span class="p">;</span>
 <span class="p">};</span>
@@ -4646,7 +4650,7 @@
 <span class="p">}</span>
 </code></pre></div>
 <hr />
-<p>Updated on 2026-12-11 at 07:18:10 +0000</p>
+<p>Updated on 2026-12-11 at 20:27:03 +0000</p>
 
 
 

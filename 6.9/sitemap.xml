@@ -573,6 +573,10 @@
          <lastmod>2026-12-11</lastmod>
     </url>
     <url>
+         <loc>https://www.sci.utah.edu/software/shapeworks.html/6.9/api/Classes/classshapeworks_1_1MemoryMonitor.html</loc>
+         <lastmod>2026-12-11</lastmod>
+    </url>
+    <url>
          <loc>https://www.sci.utah.edu/software/shapeworks.html/6.9/api/Classes/classshapeworks_1_1Mesh.html</loc>
          <lastmod>2026-12-11</lastmod>
     </url>
@@ -1117,6 +1121,10 @@
          <lastmod>2026-12-11</lastmod>
     </url>
     <url>
+         <loc>https://www.sci.utah.edu/software/shapeworks.html/6.9/api/Classes/structshapeworks_1_1SystemMemory.html</loc>
+         <lastmod>2026-12-11</lastmod>
+    </url>
+    <url>
          <loc>https://www.sci.utah.edu/software/shapeworks.html/6.9/api/Classes/structshapeworks_1_1TraceEvent.html</loc>
          <lastmod>2026-12-11</lastmod>
     </url>
@@ -1454,6 +1462,10 @@
     </url>
     <url>
          <loc>https://www.sci.utah.edu/software/shapeworks.html/6.9/api/Files/MeanCurvatureContainer_8h.html</loc>
+         <lastmod>2026-12-11</lastmod>
+    </url>
+    <url>
+         <loc>https://www.sci.utah.edu/software/shapeworks.html/6.9/api/Files/MemoryMonitor_8h.html</loc>
          <lastmod>2026-12-11</lastmod>
     </url>
     <url>

@@ -4616,6 +4616,7 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">MeshCache</span><span class="w"> </span><span class="p">{</span>
 <span class="w"> </span><span class="k">public</span><span class="o">:</span>
 <span class="w">  </span><span class="n">MeshCache</span><span class="p">();</span>
+<span class="w">  </span><span class="o">~</span><span class="n">MeshCache</span><span class="p">();</span>
 
 <span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">set_cache_enabled</span><span class="p">(</span><span class="kt">bool</span><span class="w"> </span><span class="n">enabled</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">cache_enabled_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">enabled</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
 
@@ -4628,34 +4629,32 @@
 <span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">clear</span><span class="p">();</span>
 
 <span class="w"> </span><span class="k">private</span><span class="o">:</span>
-<span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="n">freeSpaceForAmount</span><span class="p">(</span><span class="kt">size_t</span><span class="w"> </span><span class="n">allocation</span><span class="p">);</span>
+<span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="n">free_space_for_amount</span><span class="p">(</span><span class="kt">size_t</span><span class="w"> </span><span class="n">allocation</span><span class="p">);</span>
 
-<span class="w">  </span><span class="k">static</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">get_total_physical_memory</span><span class="p">();</span>
-<span class="w">  </span><span class="k">static</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">get_total_addressable_memory</span><span class="p">();</span>
-<span class="w">  </span><span class="k">static</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">get_total_addressable_physical_memory</span><span class="p">();</span>
+<span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="nf">evict</span><span class="p">(</span><span class="kt">size_t</span><span class="w"> </span><span class="n">amount</span><span class="p">);</span>
 
 <span class="w">  </span><span class="c1">// mesh cache</span>
 <span class="w">  </span><span class="n">CacheMap</span><span class="w"> </span><span class="n">mesh_cache_</span><span class="p">;</span>
 
-<span class="w">  </span><span class="c1">// lrc list</span>
+<span class="w">  </span><span class="c1">// least recently used list, most recently used at the front</span>
 <span class="w">  </span><span class="n">CacheList</span><span class="w"> </span><span class="n">cache_list_</span><span class="p">;</span>
 
 <span class="w">  </span><span class="c1">// size of memory in use by the cache</span>
 <span class="w">  </span><span class="kt">size_t</span><span class="w"> </span><span class="n">current_memory_size_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
-
-<span class="w">  </span><span class="c1">// maximum memory</span>
-<span class="w">  </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">max_memory_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
 
 <span class="w">  </span><span class="c1">// for concurrent access</span>
 <span class="w">  </span><span class="n">QMutex</span><span class="w"> </span><span class="n">mutex_</span><span class="p">;</span>
 
 <span class="w">  </span><span class="kt">bool</span><span class="w"> </span><span class="n">cache_enabled_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">true</span><span class="p">;</span>
 <span class="w">  </span><span class="kt">int</span><span class="w"> </span><span class="n">cache_memory_percent_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+
+<span class="w">  </span><span class="c1">// id of this cache&#39;s MemoryMonitor releaser</span>
+<span class="w">  </span><span class="kt">int</span><span class="w"> </span><span class="n">releaser_id_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">-1</span><span class="p">;</span>
 <span class="p">};</span>
 <span class="p">}</span><span class="w">  </span><span class="c1">// namespace shapeworks</span>
 </code></pre></div>
 <hr />
-<p>Updated on 2026-12-11 at 07:18:10 +0000</p>
+<p>Updated on 2026-12-11 at 20:27:02 +0000</p>
 
 
 
