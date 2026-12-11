@@ -2,12 +2,15 @@
 #include <Data/Preferences.h>
 #include <Data/PreferencesWindow.h>
 #include <Logging.h>
+#include <MemoryMonitor.h>
 #include <Visualization/ColorMap.h>
 #include <Visualization/ParticleColors.h>
 #include <vtkColorSeries.h>
 #include <vtkNew.h>
 
+#include <QRegularExpression>
 #include <QtGui>
+#include <algorithm>
 #include <cmath>
 #include <iostream>
 
@@ -25,6 +28,16 @@ PreferencesWindow::PreferencesWindow(QWidget* parent, Preferences& prefs) : pref
 
   QPushButton* reset_button = ui_->button_box->button(QDialogButtonBox::RestoreDefaults);
   QObject::connect(reinterpret_cast<QObject*>(reset_button), SIGNAL(clicked()), this, SLOT(restore_defaults()));
+
+  // Size the memory value labels for their widest text, so the sliders don't shift as the values change
+  int value_width = 0;
+  for (const auto& text : {memory_limit_text(100), mesh_cache_text(100, 100)}) {
+    QString widest = text;
+    widest.replace(QRegularExpression("[0-9]"), "8");
+    value_width = std::max(value_width, ui_->memory_limit_value->fontMetrics().horizontalAdvance(widest));
+  }
+  ui_->memory_limit_value->setMinimumWidth(value_width);
+  ui_->memory_current_value->setMinimumWidth(value_width);
 
   ui_->log_location->setText(QString::fromStdString(shapeworks::Logging::Instance().get_log_filename()));
 
@@ -70,7 +83,13 @@ void PreferencesWindow::on_mesh_cache_enabled_stateChanged(int state) {
 
 //-----------------------------------------------------------------------------
 void PreferencesWindow::on_mesh_cache_memory_valueChanged(int value) {
-  preferences_.set_memory_cache_percent(value);
+  preferences_.set_mesh_cache_percent_of_limit(value);
+  update_labels();
+}
+
+//-----------------------------------------------------------------------------
+void PreferencesWindow::on_memory_limit_valueChanged(int value) {
+  preferences_.set_memory_limit_percent(value);
   update_labels();
 }
 
@@ -101,7 +120,8 @@ void PreferencesWindow::restore_defaults() {
 //-----------------------------------------------------------------------------
 void PreferencesWindow::set_values_from_preferences() {
   ui_->mesh_cache_enabled->setChecked(preferences_.get_cache_enabled());
-  ui_->mesh_cache_memory->setValue(preferences_.get_memory_cache_percent());
+  ui_->memory_limit->setValue(preferences_.get_memory_limit_percent());
+  ui_->mesh_cache_memory->setValue(preferences_.get_mesh_cache_percent_of_limit());
   ui_->color_scheme->setCurrentIndex(preferences_.get_color_scheme());
   ui_->color_map->setCurrentIndex(preferences_.get_color_map());
   ui_->particle_colors->setCurrentIndex(preferences_.get_particle_colors());
@@ -166,8 +186,23 @@ void PreferencesWindow::closeEvent(QCloseEvent* event) {
 //-----------------------------------------------------------------------------
 void PreferencesWindow::update_labels() {
   ui_->threads_current_value->setText(QString::number(ui_->num_threads->value()));
-  ui_->memory_current_value->setText(QString::number(ui_->mesh_cache_memory->value()) + "%");
+  ui_->memory_limit_value->setText(memory_limit_text(ui_->memory_limit->value()));
+  ui_->memory_current_value->setText(mesh_cache_text(ui_->memory_limit->value(), ui_->mesh_cache_memory->value()));
   ui_->geodesic_cache_multiplier_current_value->setText(QString::number(ui_->geodesic_cache_multiplier->value()));
+}
+
+//-----------------------------------------------------------------------------
+QString PreferencesWindow::memory_limit_text(int limit_percent) {
+  uint64_t total = MemoryMonitor::get_total_physical_memory();
+  return QString::fromStdString(MemoryMonitor::format_bytes(total / 100 * limit_percent)) + " of " +
+         QString::fromStdString(MemoryMonitor::format_bytes(total)) + " (" + QString::number(limit_percent) + "%)";
+}
+
+//-----------------------------------------------------------------------------
+QString PreferencesWindow::mesh_cache_text(int limit_percent, int cache_percent) {
+  uint64_t limit = MemoryMonitor::get_total_physical_memory() / 100 * limit_percent;
+  return QString::fromStdString(MemoryMonitor::format_bytes(limit / 100 * cache_percent)) + " (" +
+         QString::number(cache_percent) + "% of limit)";
 }
 
 //-----------------------------------------------------------------------------

@@ -4,6 +4,7 @@ set(Common_sources
   ShapeworksUtils.cpp
   Region.cpp
   Logging.cpp
+  MemoryMonitor.cpp
   Profiling.cpp
   )
 set(Common_headers
@@ -11,6 +12,7 @@ set(Common_headers
   ShapeworksUtils.h
   Region.h
   Logging.h
+  MemoryMonitor.h
   Profiling.h
   )
 add_library(Common STATIC
@@ -25,6 +27,9 @@ target_link_libraries(Common
   spdlog::spdlog
   ${Boost_LIBRARIES}
   )
+if (WIN32)
+  target_link_libraries(Common psapi)
+endif()
 
 # Install
 set_target_properties(Common PROPERTIES PUBLIC_HEADER

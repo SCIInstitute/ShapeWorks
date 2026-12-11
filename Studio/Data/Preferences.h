@@ -41,8 +41,13 @@ class Preferences : public QObject {
   bool get_parallel_enabled();
   void set_parallel_enabled(bool value);
 
-  int get_memory_cache_percent();
-  void set_memory_cache_percent(int value);
+  //! Mesh cache memory, as a percentage of the ShapeWorks memory limit
+  int get_mesh_cache_percent_of_limit();
+  void set_mesh_cache_percent_of_limit(int value);
+
+  //! ShapeWorks memory limit, as a percentage of physical memory
+  int get_memory_limit_percent();
+  void set_memory_limit_percent(int value);
 
   int get_num_threads();
   void set_num_threads(int num_threads);

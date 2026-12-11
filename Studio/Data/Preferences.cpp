@@ -1,5 +1,6 @@
 #include <Data/Preferences.h>
 #include <Logging.h>
+#include <MemoryMonitor.h>
 #include <Utils/PlatformUtils.h>
 
 // std
@@ -18,6 +19,7 @@
 Preferences::Preferences() : settings_("Scientific Computing and Imaging Institute", "ShapeWorksStudio") {
   settings_.setFallbacksEnabled(false);
   update_threads();
+  shapeworks::MemoryMonitor::set_memory_limit_percent(get_memory_limit_percent());
 }
 
 //-----------------------------------------------------------------------------
@@ -58,10 +60,25 @@ void Preferences::set_parallel_enabled(bool value) {
 }
 
 //-----------------------------------------------------------------------------
-int Preferences::get_memory_cache_percent() { return settings_.value("Studio/memory_cache_percent", 25).toInt(); }
+int Preferences::get_mesh_cache_percent_of_limit() {
+  return settings_.value("Studio/mesh_cache_percent_of_limit", 25).toInt();
+}
 
 //-----------------------------------------------------------------------------
-void Preferences::set_memory_cache_percent(int value) { settings_.setValue("Studio/memory_cache_percent", value); }
+void Preferences::set_mesh_cache_percent_of_limit(int value) {
+  settings_.setValue("Studio/mesh_cache_percent_of_limit", value);
+}
+
+//-----------------------------------------------------------------------------
+int Preferences::get_memory_limit_percent() {
+  return settings_.value("Studio/memory_limit_percent", shapeworks::MemoryMonitor::DEFAULT_MEMORY_LIMIT_PERCENT).toInt();
+}
+
+//-----------------------------------------------------------------------------
+void Preferences::set_memory_limit_percent(int value) {
+  settings_.setValue("Studio/memory_limit_percent", value);
+  shapeworks::MemoryMonitor::set_memory_limit_percent(value);
+}
 
 //-----------------------------------------------------------------------------
 int Preferences::get_num_threads() {
@@ -217,6 +234,7 @@ void Preferences::add_recent_file(QString file, QString path) {
     paths.removeLast();
   }
   settings_.setValue("Main/recentFilePaths", paths);
+  shapeworks::MemoryMonitor::set_memory_limit_percent(get_memory_limit_percent());
 }
 
 //-----------------------------------------------------------------------------

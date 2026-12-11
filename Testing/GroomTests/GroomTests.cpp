@@ -4,6 +4,7 @@
 
 #include <Groom/Groom.h>
 #include <Groom/GroomParameters.h>
+#include <MemoryMonitor.h>
 #include <Mesh/MeshUtils.h>
 #include <Project/Project.h>
 #include <StringUtils.h>
@@ -313,6 +314,37 @@ TEST(GroomTests, excluded_subject_test) {
       ASSERT_EQ(filenames.size(), 1) << "subject " << i;
       ASSERT_TRUE(boost::filesystem::exists(filenames[0])) << "subject " << i;
     }
+  }
+}
+
+//---------------------------------------------------------------------------
+TEST(GroomTests, memory_limit_test) {
+  // Over the memory limit, grooming holds off starting subjects while others are running, but still grooms
+  // every subject (#2736).
+  std::vector<TestSubject> subjects;
+  for (int i = 0; i < 8; i++) {
+    std::string name = "s" + std::to_string(i);
+    subjects.push_back({name, name + ".vtk"});
+  }
+  auto project = make_mesh_project("groom_memory_limit", subjects, remesh_params("50"));
+  for (const auto& subject : subjects) {
+    copy_test_file("ellipsoid_01.vtk", subject.file);
+  }
+
+  int original = MemoryMonitor::get_memory_limit_percent();
+  MemoryMonitor::set_memory_limit_percent(1);
+  std::vector<char> block(MemoryMonitor::get_memory_limit() + 64ull * 1024 * 1024, 1);  // stay over the limit
+  ASSERT_TRUE(MemoryMonitor::is_over_limit());
+
+  Groom app(project);
+  bool success = app.run();
+  MemoryMonitor::set_memory_limit_percent(original);
+  ASSERT_TRUE(success);
+
+  for (int i = 0; i < 8; i++) {
+    auto filenames = project->get_subjects()[i]->get_groomed_filenames();
+    ASSERT_EQ(filenames.size(), 1) << "subject " << i;
+    ASSERT_TRUE(boost::filesystem::exists(filenames[0])) << "subject " << i;
   }
 }
 

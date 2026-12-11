@@ -5,6 +5,7 @@
 #include <Application/Job/PythonWorker.h>
 #include <Groom/Groom.h>
 #include <Logging.h>
+#include <MemoryMonitor.h>
 #include <Optimize/Optimize.h>
 #include <Optimize/OptimizeParameterFile.h>
 #include <Optimize/OptimizeParameters.h>
@@ -146,6 +147,9 @@ bool OptimizeCommand::execute(const optparse::Values& options, SharedCommandData
       }
 
       return success;
+    } catch (std::bad_alloc&) {
+      SW_ERROR("{}", MemoryMonitor::out_of_memory_message("optimizing"));
+      return false;
     } catch (std::exception& e) {
       SW_ERROR("{}", e.what());
       return false;
@@ -211,6 +215,9 @@ bool GroomCommand::execute(const optparse::Values& options, SharedCommandData& s
     }
 
     return success;
+  } catch (std::bad_alloc&) {
+    SW_ERROR("{}", MemoryMonitor::out_of_memory_message("grooming"));
+    return false;
   } catch (std::exception& e) {
     SW_ERROR("{}", e.what());
     return false;
@@ -279,11 +286,17 @@ bool AnalyzeCommand::execute(const optparse::Values& options, SharedCommandData&
     boost::filesystem::path dir(oldBasePath);
     boost::filesystem::path file(outputFile);
     boost::filesystem::path full_output = dir / file;
-    analyze.run_offline_analysis(full_output.string(), range, steps);
+    {
+      MemoryMonitor memory_monitor("analyzing");
+      analyze.run_offline_analysis(full_output.string(), range, steps);
+    }
 
     boost::filesystem::current_path(oldBasePath);
 
     return true;
+  } catch (std::bad_alloc&) {
+    std::cerr << "Error: " << MemoryMonitor::out_of_memory_message("analyzing") << "\n";
+    return false;
   } catch (std::exception& e) {
     std::cerr << "Error: " << e.what() << "\n";
     return false;

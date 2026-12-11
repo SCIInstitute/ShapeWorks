@@ -34,6 +34,7 @@
 #include "Libs/Optimize/Utils/ObjectWriter.h"
 #include "Libs/Optimize/Utils/ParticleGoodBadAssessment.h"
 #include "Logging.h"
+#include "MemoryMonitor.h"
 #include "MeshUtils.h"
 #include "Optimize.h"
 
@@ -83,6 +84,14 @@ bool Optimize::Run() {
   m_last_update_time = m_start_time;
 
   ShapeWorksUtils::setup_threads();
+
+  // stop cleanly, rather than crash, if the system is about to run out of memory
+  MemoryMonitor memory_monitor("optimizing", [this] { AbortOptimization(); });
+  auto check_memory = [&] {
+    if (memory_monitor.ran_out_of_memory()) {
+      throw std::runtime_error(memory_monitor.out_of_memory_message());
+    }
+  };
 
   if (m_python_filename != "") {
 #ifdef _WIN32
@@ -141,6 +150,7 @@ bool Optimize::Run() {
   // Initialize
   Initialize();
   RunOptimize();
+  check_memory();
 
   if (this->m_use_shape_statistics_after > 0) {
     // First phase is done now run iteratively until we reach the final particle counts
@@ -173,6 +183,7 @@ bool Optimize::Run() {
       if (!finished) {
         Initialize();
         RunOptimize();
+        check_memory();
       }
     }
   }

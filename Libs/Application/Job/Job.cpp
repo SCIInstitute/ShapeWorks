@@ -1,5 +1,10 @@
 #include <Job/Job.h>
+#include <MemoryMonitor.h>
 #include <Profiling.h>
+
+#include <new>
+#include <stdexcept>
+
 namespace shapeworks {
 
 //---------------------------------------------------------------------------
@@ -29,7 +34,17 @@ QString Job::get_failure_message() {
 //---------------------------------------------------------------------------
 void Job::execute() {
   TIME_SCOPE(name());
-  run();
+  std::string activity = "running " + name().toStdString();
+  // stop cleanly, rather than crash, if the system is about to run out of memory
+  MemoryMonitor memory_monitor(activity, [this] { abort(); });
+  try {
+    run();
+  } catch (const std::bad_alloc&) {
+    throw std::runtime_error(MemoryMonitor::out_of_memory_message(activity));
+  }
+  if (memory_monitor.ran_out_of_memory()) {
+    throw std::runtime_error(memory_monitor.out_of_memory_message());
+  }
 }
 
 //---------------------------------------------------------------------------
