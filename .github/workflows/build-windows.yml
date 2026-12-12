@@ -25,7 +25,10 @@ env:
   GA_MEASUREMENT_ID: ${{ secrets.GA_MEASUREMENT_ID }}
   GA_API_SECRET: ${{ secrets.GA_API_SECRET }}
   CCACHE_DIR: C:\ccache
-  CCACHE_MAXSIZE: "1500M"
+  # PR builds compile without -GL, so they can't share objects with master.  Keep them in their own,
+  # smaller cache so they don't crowd the dependency caches out of the repo's 10 GB limit.
+  CCACHE_KIND: ${{ github.event_name == 'pull_request' && 'pr' || 'release' }}
+  CCACHE_MAXSIZE: ${{ github.event_name == 'pull_request' && '500M' || '1200M' }}
   CCACHE_COMPRESS: "true"
 
 concurrency:
@@ -136,9 +139,9 @@ jobs:
       uses: actions/cache/restore@v4
       with:
         path: C:\ccache
-        key: ${{ runner.os }}-ccache-release-${{ github.sha }}
+        key: ${{ runner.os }}-ccache-${{ env.CCACHE_KIND }}-${{ github.sha }}
         restore-keys: |
-          ${{ runner.os }}-ccache-release-
+          ${{ runner.os }}-ccache-${{ env.CCACHE_KIND }}-
 
     - name: Create Build Environment
       # Some projects don't allow in-source building, so create a separate build directory
@@ -183,7 +186,7 @@ jobs:
       uses: actions/cache/save@v4
       with:
         path: C:\ccache
-        key: ${{ runner.os }}-ccache-release-${{ github.sha }}
+        key: ${{ runner.os }}-ccache-${{ env.CCACHE_KIND }}-${{ github.sha }}
 
     - name: Install Bundled Python Packages
       working-directory: "C:/build"
