@@ -43,7 +43,13 @@ jobs:
         sudo chown -R $UID $CONDA
         conda init zsh
         source ~/.zshrc
-        brew install ccache pigz gnu-tar coreutils
+        # Homebrew has no Intel bottles anymore and would compile ccache's dependencies (LLVM,
+        # Rust, ...) from source.  Keep ccache in its own environment and expose only that binary.
+        $CONDA/bin/conda create --yes --quiet --override-channels -c conda-forge -p $HOME/ccache-env ccache
+        mkdir -p $HOME/ccache-bin
+        ln -s $HOME/ccache-env/bin/ccache $HOME/ccache-bin/ccache
+        $HOME/ccache-bin/ccache --version
+        echo "$HOME/ccache-bin" >> $GITHUB_PATH
 
     - name: Checkout code
       uses: actions/checkout@v4
