@@ -464,6 +464,13 @@ bool Groom::run_mesh_pipeline(Mesh& mesh, GroomParameters params, const std::str
   const bool input_closed = MeshUtils::is_closed(mesh.getVTKMesh());
   mesh = Mesh(MeshUtils::repair_mesh(mesh.getVTKMesh(), extract_largest));
 
+  // Vertices and lines count as cells, so a point cloud has to be caught by its lack of polygons
+  auto repaired = mesh.getVTKMesh();
+  if (repaired->GetNumberOfPolys() == 0 && repaired->GetNumberOfStrips() == 0) {
+    throw std::runtime_error(
+        fmt::format("'{}' is not a surface mesh: it contains points but no polygons", filename));
+  }
+
   if (params.get_fill_mesh_holes_tool()) {
     mesh.fillHoles();
     check_and_fix_mesh(mesh, "fill_holes", filename);

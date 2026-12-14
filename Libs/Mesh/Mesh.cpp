@@ -472,6 +472,10 @@ Mesh& Mesh::remesh(int numVertices, double adaptivity) {
 
 Mesh& Mesh::remesh(int numVertices, double adaptivity, bool forceManifold) {
   TIME_SCOPE("Mesh::remesh");
+  // ACVD subdivides until it has enough points, which without polygons never happens and crashes
+  if (this->poly_data_->GetNumberOfPolys() == 0) {
+    throw std::runtime_error("Unable to remesh: mesh contains no polygons");
+  }
   // ACVD is very noisy to std::cout, even with console output set to zero
   // setting the failbit on std::cout will silence this until it's cleared below
   //  std::cout.setstate(std::ios_base::failbit);
