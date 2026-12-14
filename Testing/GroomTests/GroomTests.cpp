@@ -291,6 +291,38 @@ TEST(GroomTests, failed_subject_test) {
 }
 
 //---------------------------------------------------------------------------
+TEST(GroomTests, point_cloud_test) {
+  // A .vtk file with only vertex cells is reported as an error, with or without remeshing. It used to
+  // crash when remeshed and be passed through as a groomed mesh otherwise.
+  for (const std::string remesh : {"1", "0"}) {
+    auto params = remesh_params("75");
+    params["remesh"] = remesh;
+    auto project = make_mesh_project("groom_point_cloud", {{"points", "points.vtk"}}, params);
+
+    Mesh ellipsoid(std::string(TEST_DATA_DIR) + "/ellipsoid_01.vtk");
+    auto verts = vtkSmartPointer<vtkCellArray>::New();
+    for (vtkIdType i = 0; i < ellipsoid.numPoints(); i++) {
+      verts->InsertNextCell(1, &i);
+    }
+    auto points = vtkSmartPointer<vtkPolyData>::New();
+    points->SetPoints(ellipsoid.getVTKMesh()->GetPoints());
+    points->SetVerts(verts);
+    Mesh(points).write("points.vtk");
+
+    Groom app(project);
+    try {
+      app.run();
+      FAIL() << "expected grooming to fail for a point cloud";
+    } catch (const std::runtime_error& e) {
+      std::string message = e.what();
+      ASSERT_NE(message.find("not a surface mesh"), std::string::npos) << message;
+    }
+
+    ASSERT_THROW(Mesh(points).remesh(1000), std::runtime_error);
+  }
+}
+
+//---------------------------------------------------------------------------
 TEST(GroomTests, excluded_subject_test) {
   // Only the excluded subject is skipped; the others in the same range are still groomed.
   std::vector<TestSubject> subjects;
