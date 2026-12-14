@@ -113,6 +113,11 @@ ShapeWorksStudioApp::ShapeWorksStudioApp() {
 
   status_bar_ = new StatusBarWidget(this);
   connect(status_bar_, &StatusBarWidget::toggle_log_window, this, &ShapeWorksStudioApp::toggle_log_window);
+  connect(&error_dialog_, &ErrorDialog::show_log, this, [this]() {
+    log_window_.show();
+    log_window_.raise();
+    log_window_.activateWindow();
+  });
 
   studio_vtk_output_window_ = vtkSmartPointer<ShapeWorksVtkOutputWindow>::New();
   vtkOutputWindow::SetInstance(studio_vtk_output_window_);
@@ -765,7 +770,7 @@ void ShapeWorksStudioApp::handle_error(std::string str) {
   auto qstr = QString::fromStdString(str);
   set_message(MessageType::error, qstr);
   current_message_ = qstr;
-  error_message_dialog_.showMessage("Error:\n" + qstr, "error");
+  error_dialog_.show_error(qstr);
 }
 
 //---------------------------------------------------------------------------
@@ -773,7 +778,7 @@ void ShapeWorksStudioApp::handle_warning(std::string str) {
   auto qstr = QString::fromStdString(str);
   set_message(MessageType::warning, qstr);
   current_message_ = qstr;
-  error_message_dialog_.showMessage("Warning:\n" + qstr, "warning");
+  error_dialog_.show_warning(qstr);
 }
 
 //---------------------------------------------------------------------------

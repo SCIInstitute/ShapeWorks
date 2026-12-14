@@ -15,12 +15,15 @@
     * The quality chart plots the ranked metric together with the tail of the distribution on a log axis, with median and p95 marked, so a small badly reconstructed patch stays visible even when it barely moves the mean
     * Network analysis has a one-sample option that tests whether one group's feature differs from zero, for features that are already a change within each subject, such as a signed wear rate (#2738)
     * Result tables can be right-clicked to copy their contents to the clipboard as CSV, with the header row and proper quoting of values containing a comma or a quote
+    * New error dialog: errors and warnings are shown as plain text in a resizable dialog with *Copy* and *Show Log*, messages that arrive while it is open are added to it rather than opening more dialogs, and grooming lists every subject that failed instead of only the first (#2756)
 
 ### Fixes
   * Fix the Particle Area Analysis and Shape/Scalar Correlation progress bars never moving: the job's fractional progress was truncated to an integer before being scaled to a percentage
   * Fix box plots showing an auto-assigned palette color rather than the color they were given, which made the plot color appear to change between runs
   * Fix the lightbox not refitting its shared camera when the tile layout changes, which left samples small and off-centre after switching to the All Samples view until *Autoview* was pressed
   * Fix a crash when grooming a mesh file that contains only points, which is now reported as an error (#2755)
+  * Fix "Show this message again" in the error dialog hiding every later error, rather than just that message; only individual warnings can now be hidden (#2756)
+  * Fix reconstruction errors being reported as warnings, after which reconstruction carried on (#2756)
 
 ### Platform Updates
   * JKQTPlotter is pinned to a tag rather than a moving branch, and updated to skip minor tick labels that would collide with a neighbouring label on a log axis

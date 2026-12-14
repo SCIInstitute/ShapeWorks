@@ -13,7 +13,7 @@ namespace shapeworks {
 static std::string create_header(const int line, const char* filename, const char* function = "") {
   const char* name = (strrchr(filename, '/') ? strrchr(filename, '/') + 1 : filename);
   const char* name2 = (strrchr(name, '\\') ? strrchr(name, '\\') + 1 : name);
-  if (!function) {
+  if (!function || !*function) {
     std::string header = "[" + std::string(name2) + "|" + std::to_string(line) + "]";
     return header;
   } else {
