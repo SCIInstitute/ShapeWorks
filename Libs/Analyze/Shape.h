@@ -77,7 +77,7 @@ class Shape {
   //! Set the reconstructed meshes
   void set_reconstructed_meshes(MeshGroup meshes);
 
-  //! Reset the groomed mesh so that it will be re-created
+  //! Reset the groomed mesh (and its surface wrappers) so that it will be re-created
   void reset_groomed_mesh();
 
   //! Import global correspondence point files

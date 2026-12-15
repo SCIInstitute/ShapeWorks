@@ -187,7 +187,10 @@ MeshGroup Shape::get_reconstructed_meshes(bool wait) {
 void Shape::set_reconstructed_meshes(MeshGroup meshes) { reconstructed_meshes_ = meshes; }
 
 //---------------------------------------------------------------------------
-void Shape::reset_groomed_mesh() { groomed_meshes_ = MeshGroup(subject_->get_number_of_domains()); }
+void Shape::reset_groomed_mesh() {
+  groomed_meshes_ = MeshGroup(subject_->get_number_of_domains());
+  groomed_mesh_wrappers_.clear();
+}
 
 //---------------------------------------------------------------------------
 void Shape::clear_reconstructed_mesh() { reconstructed_meshes_ = MeshGroup(subject_->get_number_of_domains()); }
