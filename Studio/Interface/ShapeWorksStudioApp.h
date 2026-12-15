@@ -3,6 +3,7 @@
 #include <Data/PreferencesWindow.h>
 #include <Data/Telemetry.h>
 #include <Interface/CustomSlider.h>
+#include <Interface/ErrorDialog.h>
 #include <Interface/LogWindow.h>
 #include <Interface/StudioLogger.h>
 #include <Interface/UpdateChecker.h>
@@ -15,7 +16,6 @@
 #include <QCheckBox>
 #include <QDoubleSpinBox>
 #include <QElapsedTimer>
-#include <QErrorMessage>
 #include <QLabel>
 #include <QMainWindow>
 #include <QPointer>
@@ -263,7 +263,7 @@ class ShapeWorksStudioApp : public QMainWindow {
   LogWindow log_window_;
   QPointer<StatusBarWidget> status_bar_;
   QSharedPointer<shapeworks::SplashScreen> splash_screen_;
-  QErrorMessage error_message_dialog_;
+  ErrorDialog error_dialog_{this};
   std::vector<CustomSlider*> iso_opacity_sliders_;
   std::vector<QCheckBox*> domain_particle_checkboxes_;
 

@@ -16,6 +16,7 @@
 #include <vtkLandmarkTransform.h>
 #include <vtkPointSet.h>
 
+#include <algorithm>
 #include <boost/filesystem.hpp>
 #include <chrono>
 #include <mutex>
@@ -64,7 +65,7 @@ bool Groom::run() {
   // A failing subject must not throw out of the parallel loop: that cancels the TBB task group, and
   // VTK filters (TBB SMP backend) running for other subjects inherit the cancellation, silently skip
   // work and return empty/garbage meshes, which then crash later steps. Collect errors instead and
-  // report them once the loop has finished.
+  // report them together, as a single error, once the loop has finished.
   std::mutex error_mutex;
   std::vector<std::string> errors;
   std::atomic<bool> allocation_failed = false;
@@ -143,12 +144,12 @@ bool Groom::run() {
       } catch (const std::bad_alloc&) {
         success = false;
         allocation_failed = true;
-        SW_ERROR("Grooming failed for subject '{}': out of memory", subjects[i]->get_display_name());
+        SW_LOG("Grooming failed for subject '{}': out of memory", subjects[i]->get_display_name());
       } catch (const std::exception& e) {
         success = false;
         std::scoped_lock lock(error_mutex);
         errors.push_back(fmt::format("{}: {}", subjects[i]->get_display_name(), e.what()));
-        SW_ERROR("Grooming failed for subject '{}': {}", subjects[i]->get_display_name(), e.what());
+        SW_LOG("Grooming failed for subject '{}': {}", subjects[i]->get_display_name(), e.what());
       }
       active_subjects--;
     }
@@ -159,8 +160,10 @@ bool Groom::run() {
   }
 
   if (!errors.empty()) {
-    throw std::runtime_error(fmt::format("Grooming failed for {} subject(s). First error: {}", errors.size(),
-                                         errors.front()));
+    // subjects finish in any order
+    std::sort(errors.begin(), errors.end());
+    throw std::runtime_error(fmt::format("Grooming failed for {} of {} subjects:\n\n{}", errors.size(), subjects.size(),
+                                         fmt::join(errors, "\n")));
   }
 
   if (success && !run_shared_boundaries()) {

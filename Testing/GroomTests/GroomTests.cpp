@@ -265,9 +265,10 @@ TEST(GroomTests, closed_mesh_degenerate_rim_test) {
 
 //---------------------------------------------------------------------------
 TEST(GroomTests, failed_subject_test) {
-  // One failing subject is reported once grooming finishes, and does not take the others down with
-  // it (an exception escaping the parallel loop cancelled the work for every other subject, #2690).
-  std::vector<TestSubject> subjects = {{"a", "a.vtk"}, {"b", "b.vtk"}, {"missing", "missing.vtk"}, {"c", "c.vtk"}};
+  // Failing subjects are all reported once grooming finishes, and do not take the others down with
+  // them (an exception escaping the parallel loop cancelled the work for every other subject, #2690).
+  std::vector<TestSubject> subjects = {{"a", "a.vtk"}, {"b", "b.vtk"}, {"missing_1", "missing_1.vtk"},
+                                       {"c", "c.vtk"}, {"missing_2", "missing_2.vtk"}};
   auto project = make_mesh_project("groom_failed_subject", subjects, remesh_params("50"));
   for (auto name : {"a.vtk", "b.vtk", "c.vtk"}) {
     copy_test_file("ellipsoid_01.vtk", name);
@@ -276,11 +277,12 @@ TEST(GroomTests, failed_subject_test) {
   Groom app(project);
   try {
     app.run();
-    FAIL() << "expected grooming to fail for the missing subject";
+    FAIL() << "expected grooming to fail for the missing subjects";
   } catch (const std::runtime_error& e) {
     std::string message = e.what();
-    ASSERT_NE(message.find("1 subject"), std::string::npos) << message;
-    ASSERT_NE(message.find("missing"), std::string::npos) << message;
+    ASSERT_NE(message.find("2 of 5 subjects"), std::string::npos) << message;
+    ASSERT_NE(message.find("missing_1: "), std::string::npos) << message;
+    ASSERT_NE(message.find("missing_2: "), std::string::npos) << message;
   }
 
   for (int i : {0, 1, 3}) {

@@ -326,6 +326,7 @@ void AnalysisTool::on_reconstructionButton_clicked() {
   worker->moveToThread(thread);
   connect(thread, SIGNAL(started()), worker, SLOT(process()));
   connect(worker, SIGNAL(result_ready()), this, SLOT(handle_reconstruction_complete()));
+  connect(worker, &ShapeworksWorker::failure, this, [this]() { Q_EMIT progress(100); });
 
   connect(worker, SIGNAL(finished()), worker, SLOT(deleteLater()));
   thread->start();

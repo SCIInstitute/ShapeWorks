@@ -121,26 +121,30 @@ void ShapeworksWorker::process() {
         }
       } catch (std::bad_alloc&) {
         SW_ERROR("{}", MemoryMonitor::out_of_memory_message("warping to mean space"));
+        Q_EMIT failure();
         Q_EMIT finished();
         return;
       } catch (std::runtime_error e) {
-        if (std::string(e.what()).find_first_of("Warning") != std::string::npos) {
+        if (std::string(e.what()).find("Warning") != std::string::npos) {
           SW_WARN("{}", e.what());
         } else {
           SW_ERROR("{}", e.what());
+          Q_EMIT failure();
           Q_EMIT finished();
           return;
         }
       } catch (std::exception& e) {
-        if (std::string(e.what()).find_first_of("Warning") != std::string::npos) {
+        if (std::string(e.what()).find("Warning") != std::string::npos) {
           SW_WARN("{}", e.what());
         } else {
           SW_ERROR("{}", e.what());
+          Q_EMIT failure();
           Q_EMIT finished();
           return;
         }
       } catch (...) {
-        SW_ERROR("Error during optimization!");
+        SW_ERROR("Error during reconstruction!");
+        Q_EMIT failure();
         Q_EMIT finished();
         return;
       }
