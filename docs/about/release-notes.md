@@ -6,6 +6,7 @@
 ### What is new?
 
   * **ShapeWorks Back-end**
+    * `shapeworks analyze` holds one shape's meshes at a time, so its peak memory no longer grows with the number of shapes (#2741)
     * `correspondence-quality` reports mean, median, 99th percentile and max distance per subject; p99 measures the worst part of a surface without following a single stray vertex the way max does. Distances are measured in both directions — pull, from the reconstruction to the groomed surface, and push, from the groomed surface to the reconstruction — and combined into an area-weighted disagreement on the groomed mesh, so tears and missing surface that pull alone cannot see are caught; the original pull statistics are still reported (#2612)
 
   * **ShapeWorks Front-end**

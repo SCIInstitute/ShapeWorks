@@ -25,6 +25,9 @@ class ParticleNormalEvaluation {
   static Eigen::MatrixXd compute_particle_normals(const Eigen::MatrixXd& particles,
                                                   std::vector<std::shared_ptr<Surface>> meshes);
 
+  //! Compute normals at the particle positions of a single shape
+  static Eigen::VectorXd compute_particle_normals(const Eigen::VectorXd& particles, std::shared_ptr<Surface> mesh);
+
  private:
 };
 
