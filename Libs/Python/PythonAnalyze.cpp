@@ -42,6 +42,8 @@ void define_python_analyze(py::module_ m) {
       .def("set_max_evaluation_modes", &Analyze::set_max_evaluation_modes,
            "Limit generalization and specificity to the first max_modes modes (negative for all, zero to skip)",
            "max_modes"_a)
+      .def("set_write_reconstructed_samples", &Analyze::set_write_reconstructed_samples,
+           "Whether run_offline_analysis writes a reconstructed mesh for every shape (default true)", "write"_a)
       .def("get_shapes", &Analyze::get_shapes)
       .def("get_num_modes", &Analyze::get_num_modes)
       .def("get_mean_shape_points",

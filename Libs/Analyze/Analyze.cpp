@@ -305,8 +305,9 @@ void Analyze::run_offline_analysis(std::string outfile, float range, float steps
   j["modes"] = modes;
   j["charts"] = create_charts(&stats_, max_evaluation_modes_);
 
+  // the key is always written so that readers can rely on it, empty when the samples are skipped
   std::vector<json> shapes;
-  for (int i = 0; i < shapes_.size(); i++) {
+  for (int i = 0; write_reconstructed_samples_ && i < shapes_.size(); i++) {
     auto& s = shapes_[i];
     auto shape_meshes = s->get_reconstructed_meshes(true);
     std::vector<std::string> filenames;

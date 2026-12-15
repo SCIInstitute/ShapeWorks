@@ -243,6 +243,9 @@ void AnalyzeCommand::buildParser() {
       "[default: false].");
   parser.add_option("--evaluation_modes").action("store").type("int").set_default(-1).help(
       "Number of modes to compute generalization and specificity for [default: all].");
+  parser.add_option("--skip_reconstructed_samples").action("store_true").set_default(false).help(
+      "Skip writing a reconstructed mesh (sample_<i>_<d>.vtk) for every subject, which dominates the output size "
+      "for large numbers of subjects [default: false].");
 
   Command::buildParser();
 }
@@ -254,6 +257,7 @@ bool AnalyzeCommand::execute(const optparse::Values& options, SharedCommandData&
   const int steps = static_cast<int>(options.get("steps"));
   const bool skip_evaluation = static_cast<bool>(options.get("skip_evaluation"));
   const int evaluation_modes = static_cast<int>(options.get("evaluation_modes"));
+  const bool skip_reconstructed_samples = static_cast<bool>(options.get("skip_reconstructed_samples"));
 
   if (projectFile.length() == 0) {
     std::cerr << "Must specify project name with --name <project.xlsx|.swproj>\n";
@@ -282,6 +286,7 @@ bool AnalyzeCommand::execute(const optparse::Values& options, SharedCommandData&
 
     Analyze analyze(project);
     analyze.set_max_evaluation_modes(skip_evaluation ? 0 : evaluation_modes);
+    analyze.set_write_reconstructed_samples(!skip_reconstructed_samples);
 
     // a relative output path is relative to where the command was run, not the project's directory
     boost::filesystem::path full_output(outputFile);

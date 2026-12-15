@@ -31,6 +31,9 @@ class Analyze {
   /// A negative value computes all modes, and zero skips them.
   void set_max_evaluation_modes(int max_modes) { max_evaluation_modes_ = max_modes; }
 
+  /// Whether the offline analysis writes a reconstructed mesh for every shape (default true)
+  void set_write_reconstructed_samples(bool write) { write_reconstructed_samples_ = write; }
+
   /// Return the list of shapes
   ShapeList get_shapes();
 
@@ -96,6 +99,7 @@ class Analyze {
   ParticleShapeStatistics stats_;
   bool stats_ready_ = false;
   int max_evaluation_modes_ = -1;
+  bool write_reconstructed_samples_ = true;
 
   std::string selected_group_;
   std::string group1_;
