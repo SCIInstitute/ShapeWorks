@@ -283,9 +283,11 @@ bool AnalyzeCommand::execute(const optparse::Values& options, SharedCommandData&
     Analyze analyze(project);
     analyze.set_max_evaluation_modes(skip_evaluation ? 0 : evaluation_modes);
 
-    boost::filesystem::path dir(oldBasePath);
-    boost::filesystem::path file(outputFile);
-    boost::filesystem::path full_output = dir / file;
+    // a relative output path is relative to where the command was run, not the project's directory
+    boost::filesystem::path full_output(outputFile);
+    if (!full_output.is_absolute()) {
+      full_output = boost::filesystem::path(oldBasePath) / full_output;
+    }
     {
       MemoryMonitor memory_monitor("analyzing");
       analyze.run_offline_analysis(full_output.string(), range, steps);

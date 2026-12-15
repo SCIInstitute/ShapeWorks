@@ -21,6 +21,7 @@
   * Fix the Particle Area Analysis and Shape/Scalar Correlation progress bars never moving: the job's fractional progress was truncated to an integer before being scaled to a percentage
   * Fix box plots showing an auto-assigned palette color rather than the color they were given, which made the plot color appear to change between runs
   * Fix the lightbox not refitting its shared camera when the tile layout changes, which left samples small and off-centre after switching to the All Samples view until *Autoview* was pressed
+  * Fix `shapeworks analyze` failing to write its output when `--output` is an absolute path
   * Fix a crash when grooming a mesh file that contains only points, which is now reported as an error (#2755)
 
 ### Platform Updates
