@@ -4566,6 +4566,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#function-compute_particle_normals_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function compute_particle_normals
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -4613,6 +4624,10 @@
 <td>Eigen::MatrixXd</td>
 <td><strong><a href="classshapeworks_1_1ParticleNormalEvaluation.html#function-compute-particle-normals">compute_particle_normals</a></strong>(const Eigen::MatrixXd &amp; particles, std::vector&lt; std::shared_ptr&lt; <a href="classshapeworks_1_1Surface.html">Surface</a> &gt; &gt; meshes)<br>Compute normals at particle positions.</td>
 </tr>
+<tr>
+<td>Eigen::VectorXd</td>
+<td><strong><a href="classshapeworks_1_1ParticleNormalEvaluation.html#function-compute-particle-normals">compute_particle_normals</a></strong>(const Eigen::VectorXd &amp; particles, std::shared_ptr&lt; <a href="classshapeworks_1_1Surface.html">Surface</a> &gt; mesh)<br>Compute normals at the particle positions of a single shape.</td>
+</tr>
 </tbody>
 </table>
 <h2 id="public-functions-documentation">Public Functions Documentation</h2>
@@ -4635,8 +4650,15 @@
 <span class="p">)</span>
 </code></pre></div>
 <p>Compute normals at particle positions. </p>
+<h3 id="function-compute_particle_normals_1">function compute_particle_normals</h3>
+<div class="highlight"><pre><span></span><code><span class="k">static</span><span class="w"> </span><span class="n">Eigen</span><span class="o">::</span><span class="n">VectorXd</span><span class="w"> </span><span class="n">compute_particle_normals</span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">Eigen</span><span class="o">::</span><span class="n">VectorXd</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">particles</span><span class="p">,</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="w"> </span><span class="n">Surface</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">mesh</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>Compute normals at the particle positions of a single shape. </p>
 <hr />
-<p>Updated on 2026-12-15 at 03:32:13 +0000</p>
+<p>Updated on 2026-12-15 at 07:03:31 +0000</p>
 
 
 

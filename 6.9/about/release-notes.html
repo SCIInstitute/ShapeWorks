@@ -7432,6 +7432,8 @@
 <li>
 <p><strong>ShapeWorks Back-end</strong></p>
 <ul>
+<li><code>shapeworks analyze</code> holds one shape's meshes at a time, so its peak memory no longer grows with the number of shapes (#2741)</li>
+<li><code>shapeworks analyze --skip_reconstructed_samples</code> skips writing a reconstructed mesh for every subject, which dominates the output size for large numbers of subjects (#2741)</li>
 <li><code>correspondence-quality</code> reports mean, median, 99th percentile and max distance per subject; p99 measures the worst part of a surface without following a single stray vertex the way max does. Distances are measured in both directions — pull, from the reconstruction to the groomed surface, and push, from the groomed surface to the reconstruction — and combined into an area-weighted disagreement on the groomed mesh, so tears and missing surface that pull alone cannot see are caught; the original pull statistics are still reported (#2612)</li>
 </ul>
 </li>
@@ -7444,6 +7446,7 @@
 <li>The quality chart plots the ranked metric together with the tail of the distribution on a log axis, with median and p95 marked, so a small badly reconstructed patch stays visible even when it barely moves the mean</li>
 <li>Network analysis has a one-sample option that tests whether one group's feature differs from zero, for features that are already a change within each subject, such as a signed wear rate (#2738)</li>
 <li>Result tables can be right-clicked to copy their contents to the clipboard as CSV, with the header row and proper quoting of values containing a comma or a quote</li>
+<li>New error dialog: errors and warnings are shown as plain text in a resizable dialog with <em>Copy</em> and <em>Show Log</em>, messages that arrive while it is open are added to it rather than opening more dialogs, and grooming lists every subject that failed instead of only the first (#2756)</li>
 </ul>
 </li>
 </ul>
@@ -7452,7 +7455,10 @@
 <li>Fix the Particle Area Analysis and Shape/Scalar Correlation progress bars never moving: the job's fractional progress was truncated to an integer before being scaled to a percentage</li>
 <li>Fix box plots showing an auto-assigned palette color rather than the color they were given, which made the plot color appear to change between runs</li>
 <li>Fix the lightbox not refitting its shared camera when the tile layout changes, which left samples small and off-centre after switching to the All Samples view until <em>Autoview</em> was pressed</li>
+<li>Fix <code>shapeworks analyze</code> failing to write its output when <code>--output</code> is an absolute path</li>
 <li>Fix a crash when grooming a mesh file that contains only points, which is now reported as an error (#2755)</li>
+<li>Fix "Show this message again" in the error dialog hiding every later error, rather than just that message; only individual warnings can now be hidden (#2756)</li>
+<li>Fix reconstruction errors being reported as warnings, after which reconstruction carried on (#2756)</li>
 <li>Fix grooming opening small holes in closed meshes: zero-area triangles are now resolved by joining up their neighbors rather than deleted, and a mesh that touches itself at a point is no longer cut open there. Grooming warns if a closed input still comes out open (#2743)</li>
 </ul>
 <h3 id="platform-updates">Platform Updates</h3>

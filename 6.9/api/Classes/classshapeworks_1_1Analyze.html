@@ -4617,6 +4617,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#function-set_write_reconstructed_samples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function set_write_reconstructed_samples
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#function-get_shapes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4868,6 +4879,10 @@
 <td><strong><a href="classshapeworks_1_1Analyze.html#function-set-max-evaluation-modes">set_max_evaluation_modes</a></strong>(int max_modes)</td>
 </tr>
 <tr>
+<td>void</td>
+<td><strong><a href="classshapeworks_1_1Analyze.html#function-set-write-reconstructed-samples">set_write_reconstructed_samples</a></strong>(bool write)<br>Whether the offline analysis writes a reconstructed mesh for every shape (default true)</td>
+</tr>
+<tr>
 <td>ShapeList</td>
 <td><strong><a href="classshapeworks_1_1Analyze.html#function-get-shapes">get_shapes</a></strong>()<br>Return the list of shapes.</td>
 </tr>
@@ -4985,6 +5000,12 @@
 <span class="p">)</span>
 </code></pre></div>
 <p>Limit the generalization and specificity charts of the offline analysis to the first max_modes modes. A negative value computes all modes, and zero skips them. </p>
+<h3 id="function-set_write_reconstructed_samples">function set_write_reconstructed_samples</h3>
+<div class="highlight"><pre><span></span><code><span class="kr">inline</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="n">set_write_reconstructed_samples</span><span class="p">(</span>
+<span class="w">    </span><span class="kt">bool</span><span class="w"> </span><span class="n">write</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>Whether the offline analysis writes a reconstructed mesh for every shape (default true) </p>
 <h3 id="function-get_shapes">function get_shapes</h3>
 <div class="highlight"><pre><span></span><code><span class="n">ShapeList</span><span class="w"> </span><span class="n">get_shapes</span><span class="p">()</span>
 </code></pre></div>
@@ -5068,7 +5089,7 @@
 <span class="p">)</span>
 </code></pre></div>
 <hr />
-<p>Updated on 2026-12-15 at 03:32:13 +0000</p>
+<p>Updated on 2026-12-15 at 07:03:30 +0000</p>
 
 
 
