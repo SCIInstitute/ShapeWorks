@@ -71,19 +71,28 @@ static json create_charts(ParticleShapeStatistics* stats, int max_evaluation_mod
 
 //---------------------------------------------------------------------------
 static void write_good_bad_angles(json& json_object, ProjectHandle project, Analyze& analyze) {
-  std::vector<double> all_angles;
+  const int num_domains = project->get_number_of_domains_per_subject();
+  auto shapes = analyze.get_shapes();
+
+  std::vector<Eigen::MatrixXd> particles(num_domains);
+  std::vector<Eigen::MatrixXd> normals(num_domains);
+  for (int d = 0; d < num_domains; d++) {
+    particles[d] = analyze.get_local_particle_system(d).get_matrix();
+    normals[d].resize(particles[d].rows(), particles[d].cols());
+  }
+
+  // evaluate one shape at a time and release its meshes, so that peak memory doesn't grow with the number of shapes
+  for (int i = 0; i < shapes.size(); i++) {
+    auto wrappers = shapes[i]->get_groomed_mesh_wrappers();
+    for (int d = 0; d < num_domains; d++) {
+      normals[d].col(i) = ParticleNormalEvaluation::compute_particle_normals(particles[d].col(i), wrappers[d]);
+    }
+    shapes[i]->reset_groomed_mesh();
+  }
 
   std::vector<json> good_bad_angles;
-
-  for (int d = 0; d < project->get_number_of_domains_per_subject(); d++) {
-    std::vector<std::shared_ptr<Surface>> meshes;
-    for (auto& shape : analyze.get_shapes()) {
-      meshes.push_back(shape->get_groomed_mesh_wrappers()[d]);
-    }
-
-    auto base = analyze.get_local_particle_system(d);
-    auto normals = ParticleNormalEvaluation::compute_particle_normals(base.get_matrix(), meshes);
-    auto angles = ParticleNormalEvaluation::evaluate_particle_normals(base.get_matrix(), normals);
+  for (int d = 0; d < num_domains; d++) {
+    auto angles = ParticleNormalEvaluation::evaluate_particle_normals(particles[d], normals[d]);
 
     // round angles to 2 decimal places
     for (auto& angle : angles) {
@@ -92,7 +101,6 @@ static void write_good_bad_angles(json& json_object, ProjectHandle project, Anal
 
     good_bad_angles.push_back(angles);
   }
-  // write all_angles to json
   json_object["good_bad_angles"] = good_bad_angles;
 }
 
@@ -297,8 +305,9 @@ void Analyze::run_offline_analysis(std::string outfile, float range, float steps
   j["modes"] = modes;
   j["charts"] = create_charts(&stats_, max_evaluation_modes_);
 
+  // the key is always written so that readers can rely on it, empty when the samples are skipped
   std::vector<json> shapes;
-  for (int i = 0; i < shapes_.size(); i++) {
+  for (int i = 0; write_reconstructed_samples_ && i < shapes_.size(); i++) {
     auto& s = shapes_[i];
     auto shape_meshes = s->get_reconstructed_meshes(true);
     std::vector<std::string> filenames;
@@ -310,6 +319,8 @@ void Analyze::run_offline_analysis(std::string outfile, float range, float steps
       filenames.push_back(vtk_filename);
     }
     shapes.push_back(filenames);
+    // release the reconstruction so that only one is held at a time
+    s->clear_reconstructed_mesh();
   }
   j["reconstructed_samples"] = shapes;
 
@@ -495,6 +506,8 @@ bool Analyze::update_shapes() {
     int centroid_count = 0;
     for (auto& shape : shapes_) {
       auto centroids = shape->get_groomed_centroids();
+      // release the groomed meshes loaded for the centroid, so they aren't all held at once
+      shape->reset_groomed_mesh();
       for (unsigned int d = 0; d < num_domains && d < centroids.size(); d++) {
         centroid_sum[d] += centroids[d];
       }

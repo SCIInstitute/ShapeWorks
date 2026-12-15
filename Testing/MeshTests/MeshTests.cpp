@@ -14,6 +14,7 @@
 #include <chrono>
 #include <fstream>
 #include <map>
+#include <set>
 
 #include "Image.h"
 #include "Mesh.h"
@@ -451,6 +452,148 @@ TEST(MeshTests, removeZeroAreaDegenerateTest) {
   with_empty_cell->SetPolys(polys);
   ASSERT_TRUE(MeshUtils::has_non_triangle_cells(with_empty_cell));
   ASSERT_EQ(MeshUtils::remove_zero_area_triangles(with_empty_cell)->GetNumberOfCells(), 1);
+}
+
+namespace {
+// The triangles on either side of an edge of the ellipsoid, (a, b, c) and (b, a, d), taken out of the
+// mesh so that a test can put something else in their place
+struct OpenedEdge {
+  vtkSmartPointer<vtkPolyData> poly_data;
+  vtkIdType a, b, c, d;
+
+  OpenedEdge() {
+    Mesh ellipsoid(std::string(TEST_DATA_DIR) + "/ellipsoid_0.ply");
+    auto source = MeshUtils::clean_mesh(ellipsoid.getVTKMesh());
+    auto ids = vtkSmartPointer<vtkIdList>::New();
+    source->GetCellPoints(0, ids);
+    a = ids->GetId(0);
+    b = ids->GetId(1);
+    c = ids->GetId(2);
+
+    auto polys = vtkSmartPointer<vtkCellArray>::New();
+    for (vtkIdType i = 1; i < source->GetNumberOfCells(); i++) {
+      source->GetCellPoints(i, ids);
+      if (ids->IsId(a) >= 0 && ids->IsId(b) >= 0) {
+        for (vtkIdType j = 0; j < 3; j++) {
+          if (ids->GetId(j) != a && ids->GetId(j) != b) {
+            d = ids->GetId(j);
+          }
+        }
+        continue;
+      }
+      polys->InsertNextCell(ids);
+    }
+    auto points = vtkSmartPointer<vtkPoints>::New();
+    points->DeepCopy(source->GetPoints());
+    poly_data = vtkSmartPointer<vtkPolyData>::New();
+    poly_data->SetPoints(points);
+    poly_data->SetPolys(polys);
+  }
+
+  vtkIdType add_point_on_edge(double t) {
+    double pa[3], pb[3];
+    poly_data->GetPoint(a, pa);
+    poly_data->GetPoint(b, pb);
+    return poly_data->GetPoints()->InsertNextPoint(pa[0] + t * (pb[0] - pa[0]), pa[1] + t * (pb[1] - pa[1]),
+                                                   pa[2] + t * (pb[2] - pa[2]));
+  }
+
+  void add_face(vtkIdType i, vtkIdType j, vtkIdType k) {
+    vtkIdType face[3] = {i, j, k};
+    poly_data->GetPolys()->InsertNextCell(3, face);
+  }
+};
+
+void expect_closed_after_removal(vtkSmartPointer<vtkPolyData> poly_data, int expected_cells) {
+  ASSERT_TRUE(MeshUtils::is_closed(poly_data));
+  ASSERT_TRUE(MeshUtils::has_zero_area_triangles(poly_data));
+  const double area = Mesh(poly_data).getSurfaceArea();
+
+  auto filtered = MeshUtils::remove_zero_area_triangles(poly_data);
+  EXPECT_FALSE(MeshUtils::has_zero_area_triangles(filtered));
+  EXPECT_TRUE(MeshUtils::is_closed(filtered));
+  EXPECT_EQ(filtered->GetNumberOfCells(), expected_cells);
+  EXPECT_EQ(Mesh(filtered).checkIntegrity(), "");
+  EXPECT_NEAR(Mesh(filtered).getSurfaceArea(), area, 1e-6 * area);
+}
+}  // namespace
+
+// Zero-area triangles between two points in the same place: deleting them without merging the points
+// left a hole (#2743)
+TEST(MeshTests, removeZeroAreaCoincidentPointsTest) {
+  OpenedEdge edge;
+  auto m1 = edge.add_point_on_edge(0.5);
+  auto m2 = edge.add_point_on_edge(0.5);
+  edge.add_face(edge.a, m1, edge.c);
+  edge.add_face(m1, edge.b, edge.c);
+  edge.add_face(edge.b, m2, edge.d);
+  edge.add_face(m2, edge.a, edge.d);
+  const int good_cells = edge.poly_data->GetPolys()->GetNumberOfCells();
+  edge.add_face(m1, edge.a, m2);
+  edge.add_face(edge.b, m1, m2);
+  expect_closed_after_removal(edge.poly_data, good_cells);
+}
+
+// Zero-area triangles with three distinct points in a line, here two in a row along one edge: there
+// is nothing to merge, and deleting them left a hole (#2743)
+TEST(MeshTests, removeZeroAreaCollinearPointsTest) {
+  OpenedEdge edge;
+  auto m1 = edge.add_point_on_edge(0.25);
+  auto m2 = edge.add_point_on_edge(0.5);
+  edge.add_face(edge.a, m1, edge.c);
+  edge.add_face(m1, m2, edge.c);
+  edge.add_face(m2, edge.b, edge.c);
+  edge.add_face(edge.b, edge.a, edge.d);
+  edge.add_face(edge.a, m2, m1);
+  edge.add_face(edge.a, edge.b, m2);
+  // each flip turns a zero-area triangle and its neighbor into two good triangles
+  expect_closed_after_removal(edge.poly_data, edge.poly_data->GetPolys()->GetNumberOfCells());
+}
+
+// A closed mesh that touches itself at a point stays closed. Merging the two copies of the point made
+// an edge non-manifold, and the repair for that deleted faces (#2743)
+TEST(MeshTests, repairKeepsTouchingMeshClosedTest) {
+  Mesh ellipsoid(std::string(TEST_DATA_DIR) + "/ellipsoid_0.ply");
+  auto poly_data = vtkSmartPointer<vtkPolyData>::New();
+  poly_data->DeepCopy(MeshUtils::clean_mesh(ellipsoid.getVTKMesh()));
+  poly_data->BuildLinks();
+
+  // move one neighbor of a point onto another that it does not share a triangle with
+  auto neighbors = [&](vtkIdType id) {
+    std::set<vtkIdType> result;
+    auto cells = vtkSmartPointer<vtkIdList>::New();
+    auto ids = vtkSmartPointer<vtkIdList>::New();
+    poly_data->GetPointCells(id, cells);
+    for (vtkIdType i = 0; i < cells->GetNumberOfIds(); i++) {
+      poly_data->GetCellPoints(cells->GetId(i), ids);
+      for (vtkIdType j = 0; j < ids->GetNumberOfIds(); j++) {
+        result.insert(ids->GetId(j));
+      }
+    }
+    result.erase(id);
+    return result;
+  };
+  const auto ring = neighbors(0);
+  const vtkIdType first = *ring.begin();
+  const auto adjacent = neighbors(first);
+  vtkIdType second = -1;
+  for (auto id : ring) {
+    if (id != first && !adjacent.count(id)) {
+      second = id;
+    }
+  }
+  ASSERT_GE(second, 0);
+  double p[3];
+  poly_data->GetPoint(first, p);
+  poly_data->GetPoints()->SetPoint(second, p);
+
+  ASSERT_TRUE(MeshUtils::is_closed(poly_data));
+  ASSERT_NE(Mesh(MeshUtils::clean_mesh(poly_data)).checkIntegrity(), "");  // non-manifold once merged
+
+  auto repaired = MeshUtils::repair_mesh(poly_data);
+  EXPECT_TRUE(MeshUtils::is_closed(repaired));
+  EXPECT_EQ(repaired->GetNumberOfCells(), poly_data->GetNumberOfCells());
+  EXPECT_EQ(Mesh(repaired).checkIntegrity(), "");
 }
 
 TEST(MeshTests, fieldGradientFloatTest) {

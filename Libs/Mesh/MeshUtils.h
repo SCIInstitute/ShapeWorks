@@ -72,7 +72,8 @@ class MeshUtils {
   /// Clean mesh (merge points and remove degenerate cells)
   static vtkSmartPointer<vtkPolyData> clean_mesh(vtkSmartPointer<vtkPolyData> mesh);
 
-  /// Remove zero area triangles from a mesh
+  /// Remove zero area triangles from a mesh.  Their neighbors are joined up where possible, so that a
+  /// closed mesh stays closed.  Cells that are not triangles are dropped.
   static vtkSmartPointer<vtkPolyData> remove_zero_area_triangles(vtkSmartPointer<vtkPolyData> mesh);
 
   /// Return true if the mesh contains any (near) zero-area triangle
@@ -83,6 +84,9 @@ class MeshUtils {
 
   /// Return true if the mesh has no boundary edges
   static bool is_closed(vtkSmartPointer<vtkPolyData> mesh);
+
+  /// Return the number of boundary edges (edges used by only one face)
+  static int count_boundary_edges(vtkSmartPointer<vtkPolyData> mesh);
 
   /// Recreate mesh, dropping deleted cells
   static vtkSmartPointer<vtkPolyData> recreate_mesh(vtkSmartPointer<vtkPolyData> mesh);

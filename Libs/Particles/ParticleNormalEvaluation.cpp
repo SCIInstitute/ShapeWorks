@@ -117,23 +117,31 @@ Eigen::MatrixXd ParticleNormalEvaluation::compute_particle_normals(
   normals.resize(particles.rows(), particles.cols());
 
   int num_shapes = particles.cols();
-  int num_particles = particles.rows() / 3;
 
   if (num_shapes != meshes.size()) {
     throw std::runtime_error("Number of shapes do not match");
   }
-  for (size_t j = 0; j < num_particles; j++) {
-    for (int shape = 0; shape < num_shapes; shape++) {
-      double position[3];
-      position[0] = particles(j * 3 + 0, shape);
-      position[1] = particles(j * 3 + 1, shape);
-      position[2] = particles(j * 3 + 2, shape);
+  for (int shape = 0; shape < num_shapes; shape++) {
+    normals.col(shape) = compute_particle_normals(particles.col(shape), meshes[shape]);
+  }
+  return normals;
+}
 
-      auto normal = meshes[shape]->sample_normal_at_point(position);
-      normals(j * 3 + 0, shape) = normal[0];
-      normals(j * 3 + 1, shape) = normal[1];
-      normals(j * 3 + 2, shape) = normal[2];
-    }
+//---------------------------------------------------------------------------
+Eigen::VectorXd ParticleNormalEvaluation::compute_particle_normals(const Eigen::VectorXd &particles,
+                                                                  std::shared_ptr<Surface> mesh) {
+  Eigen::VectorXd normals(particles.size());
+  int num_particles = particles.size() / 3;
+  for (size_t j = 0; j < num_particles; j++) {
+    double position[3];
+    position[0] = particles(j * 3 + 0);
+    position[1] = particles(j * 3 + 1);
+    position[2] = particles(j * 3 + 2);
+
+    auto normal = mesh->sample_normal_at_point(position);
+    normals(j * 3 + 0) = normal[0];
+    normals(j * 3 + 1) = normal[1];
+    normals(j * 3 + 2) = normal[2];
   }
   return normals;
 }

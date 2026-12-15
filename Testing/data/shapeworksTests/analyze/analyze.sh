@@ -65,3 +65,16 @@ for c in d['charts']:
 "
 python3 -c "$script"
 if [[ $? != 0 ]]; then exit -1; fi
+
+echo "Checking an absolute --output path and --skip_reconstructed_samples"
+mkdir -p skip_samples
+shapeworks analyze --name ellipsoid.swproj --output "$PWD/skip_samples/analysis.json" --steps 3 --skip_reconstructed_samples
+if [[ $? != 0 ]]; then exit -1; fi
+if ls skip_samples/sample_*.vtk > /dev/null 2>&1; then echo "reconstructed samples were written"; exit -1; fi
+if [[ ! -f skip_samples/mean_shape_0.vtk ]]; then echo "mean shape was not written"; exit -1; fi
+script="import json, sys
+d = json.load(open('skip_samples/analysis.json'))
+if d['reconstructed_samples'] != []: sys.exit('reconstructed_samples should be empty')
+"
+python3 -c "$script"
+if [[ $? != 0 ]]; then exit -1; fi

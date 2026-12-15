@@ -244,15 +244,15 @@ TEST(GroomTests, closed_mesh_small_triangle_remesh_test) {
 }
 
 //---------------------------------------------------------------------------
-TEST(GroomTests, closed_mesh_opened_by_repair_test) {
-  // A closed mesh whose repair removes truly degenerate rim slivers (opening it) must still be
-  // remeshed as a closed surface: whether to force manifold output is decided from the mesh before
-  // repair (#2690).
+TEST(GroomTests, closed_mesh_degenerate_rim_test) {
+  // A closed mesh with truly degenerate rim slivers stays closed through repair (#2743), which used to
+  // open it by deleting them, and is remeshed as a closed surface (#2690).
   auto clipped = clipped_ellipsoid(1e-6);
   ASSERT_TRUE(MeshUtils::is_closed(clipped));
-  ASSERT_FALSE(MeshUtils::is_closed(MeshUtils::repair_mesh(clipped)));
+  ASSERT_TRUE(MeshUtils::has_zero_area_triangles(clipped));
+  ASSERT_TRUE(MeshUtils::is_closed(MeshUtils::repair_mesh(clipped)));
 
-  auto project = make_mesh_project("groom_closed_opened_by_repair", {{"clipped", "clipped.vtk"}}, remesh_params("80"));
+  auto project = make_mesh_project("groom_closed_degenerate_rim", {{"clipped", "clipped.vtk"}}, remesh_params("80"));
   Mesh(clipped).write("clipped.vtk");
 
   Groom app(project);

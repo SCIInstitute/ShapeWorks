@@ -6,6 +6,8 @@
 ### What is new?
 
   * **ShapeWorks Back-end**
+    * `shapeworks analyze` holds one shape's meshes at a time, so its peak memory no longer grows with the number of shapes (#2741)
+    * `shapeworks analyze --skip_reconstructed_samples` skips writing a reconstructed mesh for every subject, which dominates the output size for large numbers of subjects (#2741)
     * `correspondence-quality` reports mean, median, 99th percentile and max distance per subject; p99 measures the worst part of a surface without following a single stray vertex the way max does. Distances are measured in both directions — pull, from the reconstruction to the groomed surface, and push, from the groomed surface to the reconstruction — and combined into an area-weighted disagreement on the groomed mesh, so tears and missing surface that pull alone cannot see are caught; the original pull statistics are still reported (#2612)
 
   * **ShapeWorks Front-end**
@@ -21,9 +23,11 @@
   * Fix the Particle Area Analysis and Shape/Scalar Correlation progress bars never moving: the job's fractional progress was truncated to an integer before being scaled to a percentage
   * Fix box plots showing an auto-assigned palette color rather than the color they were given, which made the plot color appear to change between runs
   * Fix the lightbox not refitting its shared camera when the tile layout changes, which left samples small and off-centre after switching to the All Samples view until *Autoview* was pressed
+  * Fix `shapeworks analyze` failing to write its output when `--output` is an absolute path
   * Fix a crash when grooming a mesh file that contains only points, which is now reported as an error (#2755)
   * Fix "Show this message again" in the error dialog hiding every later error, rather than just that message; only individual warnings can now be hidden (#2756)
   * Fix reconstruction errors being reported as warnings, after which reconstruction carried on (#2756)
+  * Fix grooming opening small holes in closed meshes: zero-area triangles are now resolved by joining up their neighbors rather than deleted, and a mesh that touches itself at a point is no longer cut open there. Grooming warns if a closed input still comes out open (#2743)
 
 ### Platform Updates
   * JKQTPlotter is pinned to a tag rather than a moving branch, and updated to skip minor tick labels that would collide with a neighbouring label on a log axis
