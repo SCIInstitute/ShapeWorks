@@ -168,8 +168,9 @@ void ErrorDialog::update_display() {
     details_->appendPlainText("\n" + messages_.last());
   } else {
     auto text = get_full_text();
-    if (text.startsWith(headline)) {
-      // the headline is the first line of the message, don't repeat it
+    if (messages_.size() == 1 && text.startsWith(headline)) {
+      // the headline is the first line of the message, don't repeat it (with more than one message,
+      // the headline is a count instead)
       text = text.mid(headline.length()).trimmed();
     }
     details_->setPlainText(text);
