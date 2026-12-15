@@ -7453,6 +7453,7 @@
 <li>Fix box plots showing an auto-assigned palette color rather than the color they were given, which made the plot color appear to change between runs</li>
 <li>Fix the lightbox not refitting its shared camera when the tile layout changes, which left samples small and off-centre after switching to the All Samples view until <em>Autoview</em> was pressed</li>
 <li>Fix a crash when grooming a mesh file that contains only points, which is now reported as an error (#2755)</li>
+<li>Fix grooming opening small holes in closed meshes: zero-area triangles are now resolved by joining up their neighbors rather than deleted, and a mesh that touches itself at a point is no longer cut open there. Grooming warns if a closed input still comes out open (#2743)</li>
 </ul>
 <h3 id="platform-updates">Platform Updates</h3>
 <ul>
