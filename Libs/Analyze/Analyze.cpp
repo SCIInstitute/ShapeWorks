@@ -506,6 +506,8 @@ bool Analyze::update_shapes() {
     int centroid_count = 0;
     for (auto& shape : shapes_) {
       auto centroids = shape->get_groomed_centroids();
+      // release the groomed meshes loaded for the centroid, so they aren't all held at once
+      shape->reset_groomed_mesh();
       for (unsigned int d = 0; d < num_domains && d < centroids.size(); d++) {
         centroid_sum[d] += centroids[d];
       }
