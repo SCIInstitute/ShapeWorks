@@ -505,6 +505,14 @@ bool Groom::run_mesh_pipeline(Mesh& mesh, GroomParameters params, const std::str
     check_and_fix_mesh(mesh, "smooth", filename);
     increment_progress();
   }
+
+  if (input_closed) {
+    const int boundary_edges = MeshUtils::count_boundary_edges(mesh.getVTKMesh());
+    if (boundary_edges > 0) {
+      SW_WARN("Grooming opened a hole in '{}': the input mesh is closed, but the groomed mesh has {} boundary edges",
+              filename, boundary_edges);
+    }
+  }
   return true;
 }
 

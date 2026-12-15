@@ -21,6 +21,7 @@
   * Fix box plots showing an auto-assigned palette color rather than the color they were given, which made the plot color appear to change between runs
   * Fix the lightbox not refitting its shared camera when the tile layout changes, which left samples small and off-centre after switching to the All Samples view until *Autoview* was pressed
   * Fix a crash when grooming a mesh file that contains only points, which is now reported as an error (#2755)
+  * Fix grooming opening small holes in closed meshes: zero-area triangles are now resolved by joining up their neighbors rather than deleted, and a mesh that touches itself at a point is no longer cut open there. Grooming warns if a closed input still comes out open (#2743)
 
 ### Platform Updates
   * JKQTPlotter is pinned to a tag rather than a moving branch, and updated to skip minor tick labels that would collide with a neighbouring label on a log axis

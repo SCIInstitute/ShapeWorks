@@ -37,6 +37,7 @@
 #include <vtkFeatureEdges.h>
 
 #include <algorithm>
+#include <array>
 #include <vtkXMLPolyDataWriter.h>
 
 #include <iostream>
@@ -1080,6 +1081,227 @@ bool is_degenerate_triangle(const double p0[3], const double p1[3], const double
                                 vtkMath::Distance2BetweenPoints(p2, p0)});
   return vtkTriangle::TriangleArea(p0, p1, p2) <= std::max(RELATIVE_EPSILON * longest_sq, ABSOLUTE_FLOOR);
 }
+
+//! Number of edges used by one face (boundary) or by more than two (non-manifold)
+vtkIdType count_edges(vtkPolyData* mesh, bool boundary, bool non_manifold) {
+  // geometry only: vtkFeatureEdges copies point data, which reads out of bounds on a field that
+  // doesn't have one value per point
+  auto geometry = vtkSmartPointer<vtkPolyData>::New();
+  geometry->SetPoints(mesh->GetPoints());
+  geometry->SetPolys(mesh->GetPolys());
+  auto edges = vtkSmartPointer<vtkFeatureEdges>::New();
+  edges->SetInputData(geometry);
+  edges->SetBoundaryEdges(boundary);
+  edges->SetNonManifoldEdges(non_manifold);
+  edges->FeatureEdgesOff();
+  edges->ManifoldEdgesOff();
+  edges->Update();
+  return edges->GetOutput()->GetNumberOfCells();
+}
+
+bool is_closed_manifold(vtkPolyData* mesh) { return count_edges(mesh, true, true) == 0; }
+
+//! Takes zero-area triangles out of a triangle mesh without leaving a hole where they were.
+//!
+//! Such a triangle covers no area, but its neighbors are joined through it, so deleting it opens a
+//! closed mesh.  Two corners in the same place are merged instead.  Three distinct corners in a line
+//! are resolved by flipping the longest edge, which hands the middle corner to the triangle on the
+//! other side.  Neither moves the surface.
+class ZeroAreaTriangleResolver {
+ public:
+  using Face = std::array<vtkIdType, 3>;
+
+  ZeroAreaTriangleResolver(vtkPoints* points, std::vector<Face>& faces)
+      : points_(points), faces_(faces), alive_(faces.size(), true), point_faces_(points->GetNumberOfPoints()) {
+    for (size_t f = 0; f < faces_.size(); f++) {
+      for (auto id : faces_[f]) {
+        point_faces_[id].push_back(f);
+      }
+    }
+  }
+
+  //! Resolve what can be resolved and delete the zero-area triangles that remain
+  void run() {
+    std::vector<size_t> pending;
+    for (size_t f = 0; f < faces_.size(); f++) {
+      if (is_degenerate(faces_[f])) {
+        pending.push_back(f);
+      }
+    }
+
+    // Resolving one triangle can unblock another (e.g. several in a row along an edge), so repeat
+    // until nothing changes.  Each success removes a point or a zero-area triangle, so this ends.
+    bool progress = true;
+    while (progress && !pending.empty()) {
+      progress = false;
+      std::vector<size_t> remaining;
+      for (size_t i = 0; i < pending.size(); i++) {
+        const size_t f = pending[i];
+        if (!alive_[f] || !is_degenerate(faces_[f])) {
+          continue;
+        }
+        if (merge_shortest_edge(f, pending) || flip_longest_edge(f)) {
+          progress = true;
+        } else {
+          remaining.push_back(f);
+        }
+      }
+      pending = std::move(remaining);
+    }
+
+    for (auto f : pending) {
+      alive_[f] = false;
+    }
+
+    std::vector<Face> result;
+    result.reserve(faces_.size());
+    for (size_t f = 0; f < faces_.size(); f++) {
+      if (alive_[f]) {
+        result.push_back(faces_[f]);
+      }
+    }
+    faces_ = std::move(result);
+  }
+
+ private:
+  bool is_degenerate(const Face& face) const {
+    double p0[3], p1[3], p2[3];
+    points_->GetPoint(face[0], p0);
+    points_->GetPoint(face[1], p1);
+    points_->GetPoint(face[2], p2);
+    return is_degenerate_triangle(p0, p1, p2);
+  }
+
+  static bool contains(const Face& face, vtkIdType id) { return std::find(face.begin(), face.end(), id) != face.end(); }
+
+  double length_squared(const Face& face, int edge) const {
+    double p0[3], p1[3];
+    points_->GetPoint(face[edge], p0);
+    points_->GetPoint(face[(edge + 1) % 3], p1);
+    return vtkMath::Distance2BetweenPoints(p0, p1);
+  }
+
+  //! The faces that use both points
+  std::vector<size_t> faces_on_edge(vtkIdType a, vtkIdType b) const {
+    std::vector<size_t> result;
+    for (auto f : point_faces_[a]) {
+      if (alive_[f] && contains(faces_[f], b)) {
+        result.push_back(f);
+      }
+    }
+    return result;
+  }
+
+  std::unordered_set<vtkIdType> neighbors(vtkIdType id) const {
+    std::unordered_set<vtkIdType> result;
+    for (auto f : point_faces_[id]) {
+      if (alive_[f]) {
+        result.insert(faces_[f].begin(), faces_[f].end());
+      }
+    }
+    result.erase(id);
+    return result;
+  }
+
+  //! Merge the two closest corners, if they are in the same place
+  bool merge_shortest_edge(size_t f, std::vector<size_t>& pending) {
+    const Face face = faces_[f];
+    const std::array<double, 3> lengths = {length_squared(face, 0), length_squared(face, 1), length_squared(face, 2)};
+    const int shortest = std::min_element(lengths.begin(), lengths.end()) - lengths.begin();
+    if (lengths[shortest] > 1e-10 * *std::max_element(lengths.begin(), lengths.end())) {
+      return false;
+    }
+    const vtkIdType keep = face[shortest];
+    const vtkIdType drop = face[(shortest + 1) % 3];
+    if (keep == drop) {
+      // the face already uses one point twice, so its other two edges are the same edge
+      alive_[f] = false;
+      return true;
+    }
+
+    // The points may only share the neighbors they have through the faces that disappear.  Any other
+    // would be left with two edges to the merged point, making it non-manifold.
+    const auto shared_faces = faces_on_edge(keep, drop);
+    std::unordered_set<vtkIdType> opposite;
+    for (auto shared : shared_faces) {
+      opposite.insert(faces_[shared].begin(), faces_[shared].end());
+    }
+    const auto drop_neighbors = neighbors(drop);
+    for (auto id : neighbors(keep)) {
+      if (drop_neighbors.count(id) && !opposite.count(id)) {
+        return false;
+      }
+    }
+
+    for (auto shared : shared_faces) {
+      alive_[shared] = false;
+    }
+    for (auto moved : point_faces_[drop]) {
+      if (alive_[moved]) {
+        std::replace(faces_[moved].begin(), faces_[moved].end(), drop, keep);
+        point_faces_[keep].push_back(moved);
+        if (is_degenerate(faces_[moved])) {
+          pending.push_back(moved);
+        }
+      }
+    }
+    point_faces_[drop].clear();
+    return true;
+  }
+
+  //! Replace this triangle and the one across its longest edge by two that meet at the middle corner
+  bool flip_longest_edge(size_t f) {
+    const Face face = faces_[f];
+    int longest = 0;
+    for (int edge = 1; edge < 3; edge++) {
+      if (length_squared(face, edge) > length_squared(face, longest)) {
+        longest = edge;
+      }
+    }
+    const vtkIdType a = face[longest];
+    const vtkIdType b = face[(longest + 1) % 3];
+    const vtkIdType middle = face[(longest + 2) % 3];
+    if (a == b || a == middle || b == middle) {
+      return false;
+    }
+
+    const auto shared_faces = faces_on_edge(a, b);
+    if (shared_faces.size() != 2) {
+      return false;
+    }
+    const size_t other = shared_faces[0] == f ? shared_faces[1] : shared_faces[0];
+    const Face neighbor = faces_[other];
+    // a consistently oriented neighbor runs along the shared edge the other way, from b to a
+    const int start = std::find(neighbor.begin(), neighbor.end(), b) - neighbor.begin();
+    if (neighbor[(start + 1) % 3] != a) {
+      return false;
+    }
+    const vtkIdType opposite = neighbor[(start + 2) % 3];
+    if (opposite == middle || !faces_on_edge(middle, opposite).empty()) {
+      return false;
+    }
+    const Face first = {middle, a, opposite};
+    const Face second = {middle, opposite, b};
+    if (is_degenerate(first) || is_degenerate(second)) {
+      return false;
+    }
+
+    faces_[f] = first;
+    faces_[other] = second;
+    auto& faces_of_b = point_faces_[b];
+    faces_of_b.erase(std::remove(faces_of_b.begin(), faces_of_b.end(), f), faces_of_b.end());
+    auto& faces_of_a = point_faces_[a];
+    faces_of_a.erase(std::remove(faces_of_a.begin(), faces_of_a.end(), other), faces_of_a.end());
+    point_faces_[opposite].push_back(f);
+    point_faces_[middle].push_back(other);
+    return true;
+  }
+
+  vtkPoints* points_;
+  std::vector<Face>& faces_;
+  std::vector<bool> alive_;
+  std::vector<std::vector<size_t>> point_faces_;
+};
 }  // namespace
 
 //---------------------------------------------------------------------------
@@ -1091,29 +1313,24 @@ vtkSmartPointer<vtkPolyData> MeshUtils::remove_zero_area_triangles(vtkSmartPoint
   vtkSmartPointer<vtkPoints> points = mesh->GetPoints();
   filtered_mesh->SetPoints(points);
 
-  // Create a new cell array to store triangles
-  auto new_triangles = vtkSmartPointer<vtkCellArray>::New();
-
-  // Iterate through all cells
+  // Gather the triangles, dropping any other cell
+  std::vector<ZeroAreaTriangleResolver::Face> faces;
+  faces.reserve(mesh->GetNumberOfCells());
   auto cell_point_ids = vtkSmartPointer<vtkIdList>::New();
-
-  // Filter triangles
   for (vtkIdType cellId = 0; cellId < mesh->GetNumberOfCells(); cellId++) {
     mesh->GetCellPoints(cellId, cell_point_ids);
-
-    // Only process triangles
     if (cell_point_ids->GetNumberOfIds() == 3) {
-      // Get the coordinates of the three vertices
-      double p0[3], p1[3], p2[3];
-      points->GetPoint(cell_point_ids->GetId(0), p0);
-      points->GetPoint(cell_point_ids->GetId(1), p1);
-      points->GetPoint(cell_point_ids->GetId(2), p2);
-
-      if (!is_degenerate_triangle(p0, p1, p2)) {
-        // Add this triangle to the new cell array
-        new_triangles->InsertNextCell(cell_point_ids);
-      }
+      faces.push_back({cell_point_ids->GetId(0), cell_point_ids->GetId(1), cell_point_ids->GetId(2)});
     }
+  }
+
+  if (has_zero_area_triangles(mesh)) {
+    ZeroAreaTriangleResolver(points, faces).run();
+  }
+
+  auto new_triangles = vtkSmartPointer<vtkCellArray>::New();
+  for (const auto& face : faces) {
+    new_triangles->InsertNextCell(3, face.data());
   }
 
   // Set the triangles in the filtered mesh
@@ -1161,21 +1378,10 @@ bool MeshUtils::has_zero_area_triangles(vtkSmartPointer<vtkPolyData> mesh) {
 }
 
 //---------------------------------------------------------------------------
-bool MeshUtils::is_closed(vtkSmartPointer<vtkPolyData> mesh) {
-  // geometry only: vtkFeatureEdges copies point data, which reads out of bounds on a field that
-  // doesn't have one value per point
-  auto geometry = vtkSmartPointer<vtkPolyData>::New();
-  geometry->SetPoints(mesh->GetPoints());
-  geometry->SetPolys(mesh->GetPolys());
-  auto boundary_edges = vtkSmartPointer<vtkFeatureEdges>::New();
-  boundary_edges->SetInputData(geometry);
-  boundary_edges->BoundaryEdgesOn();
-  boundary_edges->FeatureEdgesOff();
-  boundary_edges->NonManifoldEdgesOff();
-  boundary_edges->ManifoldEdgesOff();
-  boundary_edges->Update();
-  return boundary_edges->GetOutput()->GetNumberOfCells() == 0;
-}
+bool MeshUtils::is_closed(vtkSmartPointer<vtkPolyData> mesh) { return count_boundary_edges(mesh) == 0; }
+
+//---------------------------------------------------------------------------
+int MeshUtils::count_boundary_edges(vtkSmartPointer<vtkPolyData> mesh) { return count_edges(mesh, true, false); }
 
 //---------------------------------------------------------------------------
 bool MeshUtils::has_non_triangle_cells(vtkSmartPointer<vtkPolyData> mesh) {
@@ -1378,20 +1584,35 @@ vtkSmartPointer<vtkPolyData> MeshUtils::repair_mesh(vtkSmartPointer<vtkPolyData>
     triangulated = connectivity->GetOutput();
   }
 
+  auto fix_triangles = [&](vtkSmartPointer<vtkPolyData> triangles) {
+    auto fixed = Mesh(triangles).fixNonManifold();
+
+    // remove deleted triangles and clean up
+    auto recreated = MeshUtils::recreate_mesh(fixed.getVTKMesh());
+
+    auto final = MeshUtils::remove_zero_area_triangles(recreated);
+
+    if (extract_largest) {
+      // Again, and only now that the mesh has stopped changing.  Removing the zero-area triangles
+      // above can strand a patch that touches the surface at a single vertex, which the connectivity
+      // filter at the top cannot see because it treats a shared corner as a connection.
+      final = MeshUtils::extract_largest_edge_connected_component(final);
+    }
+    return final;
+  };
+
   auto cleaned = MeshUtils::clean_mesh(triangulated);
+  auto final = fix_triangles(cleaned);
 
-  auto fixed = Mesh(cleaned).fixNonManifold();
-
-  // remove deleted triangles and clean up
-  auto recreated = MeshUtils::recreate_mesh(fixed.getVTKMesh());
-
-  auto final = MeshUtils::remove_zero_area_triangles(recreated);
-
-  if (extract_largest) {
-    // Again, and only now that the mesh has stopped changing.  Removing the zero-area triangles
-    // above can strand a patch that touches the surface at a single vertex, which the connectivity
-    // filter at the top cannot see because it treats a shared corner as a connection.
-    final = MeshUtils::extract_largest_edge_connected_component(final);
+  if (cleaned->GetNumberOfPoints() < triangulated->GetNumberOfPoints() && !MeshUtils::is_closed(final) &&
+      is_closed_manifold(triangulated)) {
+    // Where a surface touches itself at a point, merging the two copies of that point can make an
+    // edge non-manifold, and fixing that deletes faces and opens the mesh.  If the mesh was closed
+    // and manifold to begin with, repair it without merging instead (#2743).
+    auto unmerged = fix_triangles(triangulated);
+    if (is_closed_manifold(unmerged)) {
+      return unmerged;
+    }
   }
 
   return final;
