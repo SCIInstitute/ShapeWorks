@@ -29,6 +29,8 @@ ShapeScalarPanel::ShapeScalarPanel(QWidget* parent) : QWidget(parent), ui_(new U
   connect(ui_->open_button, &QPushButton::toggled, ui_->content, &QWidget::setVisible);
   connect(ui_->header, &QPushButton::clicked, ui_->open_button, &QPushButton::toggle);
   connect(ui_->run_button, &QPushButton::clicked, this, &ShapeScalarPanel::run_clicked);
+  connect(ui_->num_components, &QLineEdit::editingFinished, this,
+          [this]() { ShapeScalarJob::set_prediction_components(ui_->num_components->text().toInt()); });
 
   // when the radiobutton changes state
   connect(ui_->find_components_mode, &QRadioButton::toggled, this, [this](bool checked) {
@@ -91,6 +93,7 @@ void ShapeScalarPanel::run_clicked() {
   job_ =
       QSharedPointer<ShapeScalarJob>::create(session_, ui_->feature_combo->currentText(), Eigen::MatrixXd{}, job_type);
   job_->set_number_of_components(ui_->num_components->text().toInt());
+  ShapeScalarJob::set_prediction_components(ui_->num_components->text().toInt());
   job_->set_number_of_folds(ui_->num_folds->text().toInt());
   job_->set_max_number_of_components(ui_->max_components->text().toInt());
 

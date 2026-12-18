@@ -2409,28 +2409,33 @@ void AnalysisTool::handle_samples_predicted_scalar_options() {
   ui_->samples_plot->setVisible(show_difference_to_predicted_scalar);
   ui_->samples_table->setVisible(show_difference_to_predicted_scalar);
   ui_->show_absolute_difference->setEnabled(show_difference_to_predicted_scalar);
+  // the plot and table were shown or hidden, so the tab's fixed height must follow. Do it now: the predictions
+  // below process events while they run, which would otherwise repaint the old, too small height.
+  resize_tab_to_current();
 
   if (ui_->show_difference_to_predicted_scalar->isChecked() || ui_->show_predicted_scalar->isChecked()) {
-    // iterate over all samples, predict scalars, compute the difference and store as a new scalar field
-    auto shapes = session_->get_non_excluded_shapes();
+    auto target_feature = ui_->pca_scalar_combo->currentText();
+    if (target_feature == "") {
+      return;
+    }
 
-    int num_particles = shapes[0]->get_particles().get_total_number_of_particles();
+    // Predict scalars for every shape, excluded or not, so that shapes without measured values (e.g. new
+    // patients) get a prediction. The difference is only computed where measured values exist.
+    auto shapes = session_->get_shapes();
 
-    Eigen::VectorXd diffs(shapes.size() * num_particles);
-    diffs.setZero();
+    std::vector<double> diffs;
 
     ui_->samples_table->clear();
-    ui_->samples_table->setRowCount(shapes.size());
+    ui_->samples_table->setRowCount(0);
     QStringList headers = {"subject", "mean_diff", "std_dev", "max_diff", "min_diff"};
     ui_->samples_table->setColumnCount(headers.size());
     ui_->samples_table->setHorizontalHeaderLabels(headers);
 
-    for (int i = 0; i < shapes.size(); i++) {
-      auto& shape = shapes[i];
+    for (auto& shape : shapes) {
       auto particles = shape->get_particles();
-      auto target_feature = ui_->pca_scalar_combo->currentText();
-      if (target_feature == "") {
-        return;
+      if (particles.get_total_number_of_particles() != session_->get_num_particles()) {
+        // e.g. an excluded shape that was never optimized
+        continue;
       }
       auto predicted =
           ShapeScalarJob::predict_scalars(session_, target_feature, particles.get_combined_global_particles());
@@ -2439,6 +2444,7 @@ void AnalysisTool::handle_samples_predicted_scalar_options() {
         // This indicates that an error occurred, which should already have been reported
         return;
       }
+      shape->set_point_features("predicted_scalar", predicted);
 
       // load the mesh and feature
       shape->get_meshes(session_->get_display_mode(), true);
@@ -2446,8 +2452,8 @@ void AnalysisTool::handle_samples_predicted_scalar_options() {
       Eigen::VectorXd scalars = shape->get_point_features(target_feature.toStdString());
 
       if (scalars.size() != predicted.size()) {
-        SW_LOG_ONLY("Inconsistent number of values in particle vector, {} vs. {}", scalars.size(), predicted.size());
-        return;
+        // no measured values for this shape, so there is nothing to compare against
+        continue;
       }
       // compute difference
       Eigen::VectorXd diff = predicted - scalars;
@@ -2455,15 +2461,13 @@ void AnalysisTool::handle_samples_predicted_scalar_options() {
         diff = diff.array().abs();
       }
       shape->set_point_features("predicted_scalar_diff", diff);
-      shape->set_point_features("predicted_scalar", predicted);
 
       // now iterate over point values and compute the mean, max, and std deviation
       double mean = diff.mean();
       double max = diff.maxCoeff();
       double min = diff.minCoeff();
 
-      // place in the diffs vector
-      diffs.segment(i * num_particles, num_particles) = diff;
+      diffs.insert(diffs.end(), diff.data(), diff.data() + diff.size());
 
       // Calculate the squared differences
       diff = diff.array().square();
@@ -2472,15 +2476,18 @@ void AnalysisTool::handle_samples_predicted_scalar_options() {
       // Calculate the standard deviation
       double std_dev = sqrt(variance);
 
+      int row = ui_->samples_table->rowCount();
+      ui_->samples_table->insertRow(row);
       ui_->samples_table->setItem(
-          i, 0, new QTableWidgetItem(QString::fromStdString(shape->get_subject()->get_display_name())));
-      ui_->samples_table->setItem(i, 1, new QTableWidgetItem(QString::number(mean)));
-      ui_->samples_table->setItem(i, 2, new QTableWidgetItem(QString::number(std_dev)));
-      ui_->samples_table->setItem(i, 3, new QTableWidgetItem(QString::number(max)));
-      ui_->samples_table->setItem(i, 4, new QTableWidgetItem(QString::number(min)));
+          row, 0, new QTableWidgetItem(QString::fromStdString(shape->get_subject()->get_display_name())));
+      ui_->samples_table->setItem(row, 1, new QTableWidgetItem(QString::number(mean)));
+      ui_->samples_table->setItem(row, 2, new QTableWidgetItem(QString::number(std_dev)));
+      ui_->samples_table->setItem(row, 3, new QTableWidgetItem(QString::number(max)));
+      ui_->samples_table->setItem(row, 4, new QTableWidgetItem(QString::number(min)));
     }
 
-    AnalysisUtils::create_box_plot(ui_->samples_plot, diffs, "Difference to Predicted Scalar", "Sample");
+    AnalysisUtils::create_box_plot(ui_->samples_plot, Eigen::Map<Eigen::VectorXd>(diffs.data(), diffs.size()),
+                                   "Difference to Predicted Scalar", "Sample");
   }
   Q_EMIT update_view();
 }

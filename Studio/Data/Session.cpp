@@ -1372,48 +1372,39 @@ DisplayMode Session::get_display_mode() {
 }
 
 //---------------------------------------------------------------------------
-Eigen::MatrixXd Session::get_all_particles() {
+void Session::get_shape_scalar_training_data(std::string target_feature, Eigen::MatrixXd& particles,
+                                             Eigen::MatrixXd& scalars) {
   int num_particles = get_num_particles();
-  auto shapes = get_shapes();
-  int num_shapes = shapes.size();
+  auto shapes = get_non_excluded_shapes();
 
-  Eigen::MatrixXd all_particles(num_shapes, 3 * num_particles);
+  particles.resize(shapes.size(), 3 * num_particles);
+  scalars.resize(shapes.size(), num_particles);
 
-  for (int i = 0; i < shapes.size(); i++) {
-    Eigen::VectorXd particles = shapes[i]->get_global_correspondence_points();
+  int count = 0;
+  std::vector<std::string> skipped;
+  for (auto& shape : shapes) {
+    shape->get_reconstructed_meshes(true);
+    shape->load_feature(DisplayMode::Reconstructed, target_feature);
+    Eigen::VectorXd shape_scalars = shape->get_point_features(target_feature);
+    Eigen::VectorXd shape_particles = shape->get_global_correspondence_points();
 
-    // write as row into all_particles
-    all_particles.row(i) = particles.transpose();
-  }
-
-  return all_particles;
-}
-
-//---------------------------------------------------------------------------
-Eigen::MatrixXd Session::get_all_scalars(std::string target_feature) {
-  int num_particles = get_num_particles();
-  auto shapes = get_shapes();
-  int num_shapes = shapes.size();
-
-  Eigen::MatrixXd all_scalars(num_shapes, 1 * num_particles);
-
-  for (int i = 0; i < shapes.size(); i++) {
-    shapes[i]->get_reconstructed_meshes(true);
-    shapes[i]->load_feature(DisplayMode::Reconstructed, target_feature);
-
-    Eigen::VectorXd scalars = shapes[i]->get_point_features(target_feature);
-
-    // check that the scalars are the right size
-    if (scalars.size() != num_particles) {
-      SW_LOG("Size of scalars ({}) does not match number of particles ({})", scalars.size(), num_particles);
-      return Eigen::MatrixXd();
+    if (shape_scalars.size() != num_particles || shape_particles.size() != 3 * num_particles) {
+      skipped.push_back(shape->get_display_name());
+      continue;
     }
 
-    // write into all_scalars
-    all_scalars.row(i) = scalars.transpose();
+    particles.row(count) = shape_particles.transpose();
+    scalars.row(count) = shape_scalars.transpose();
+    count++;
   }
 
-  return all_scalars;
+  particles.conservativeResize(count, Eigen::NoChange);
+  scalars.conservativeResize(count, Eigen::NoChange);
+
+  SW_LOG("Shape/scalar fit uses {} of {} shapes", count, shapes.size());
+  if (!skipped.empty()) {
+    SW_LOG("Shapes without '{}' left out of the fit: {}", target_feature, StringUtils::join(skipped, ", "));
+  }
 }
 
 //---------------------------------------------------------------------------

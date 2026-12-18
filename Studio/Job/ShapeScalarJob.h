@@ -36,6 +36,9 @@ class ShapeScalarJob : public Job {
 
   static void clear_model() { needs_clear_ = true; };
 
+  //! Number of components for the model fit by predict_scalars / predict_shape
+  static void set_prediction_components(int num_components);
+
   void set_direction(Direction direction) { direction_ = direction; }
 
  private:
@@ -61,7 +64,7 @@ class ShapeScalarJob : public Job {
   Eigen::MatrixXd target_values_;
   Eigen::VectorXd prediction_;
 
-  bool num_components_ = 3;
+  int num_components_ = 3;
   int num_folds_ = 5;
   int max_components_ = 20;
 
@@ -69,5 +72,6 @@ class ShapeScalarJob : public Job {
   JobType job_type_;
 
   static std::atomic<bool> needs_clear_;
+  static std::atomic<int> prediction_components_;
 };
 }  // namespace shapeworks

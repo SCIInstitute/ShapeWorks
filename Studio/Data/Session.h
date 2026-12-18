@@ -294,10 +294,10 @@ class Session : public QObject, public QEnableSharedFromThis<Session> {
   void set_py_worker(QSharedPointer<PythonWorker> worker) { py_worker_ = worker; }
   QSharedPointer<PythonWorker> get_py_worker() { return py_worker_; }
 
-  //! Return all world particles (number of shapes, 3 x num particles)
-  Eigen::MatrixXd get_all_particles();
-  //! Return all scalars for all shapes, given target feature
-  Eigen::MatrixXd get_all_scalars(std::string target_feature);
+  //! Gather world particles (num shapes x 3 * num particles) and scalars (num shapes x num particles) for the
+  //! non-excluded shapes that have the target feature. Shapes without it are skipped and named in the log.
+  void get_shape_scalar_training_data(std::string target_feature, Eigen::MatrixXd& particles,
+                                      Eigen::MatrixXd& scalars);
 
   void set_current_alignment(AlignmentType alignment) { current_alignment_ = alignment; }
   AlignmentType get_current_alignment() { return current_alignment_; }
