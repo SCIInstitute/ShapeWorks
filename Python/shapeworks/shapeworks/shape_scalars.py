@@ -25,16 +25,21 @@ def get_fig_png():
     return figdata_png
 
 
+def limit_folds_and_components(num_samples, cv):
+    """ Return the number of cross validation folds and the most components usable with num_samples samples """
+    # don't set cv higher than the number of samples
+    cv = min(cv, num_samples)
+    # the smallest training set (a cross validation fold) has train_size samples, and once centered it only
+    # supports train_size - 1 components; asking for more makes MBPLS loop without converging
+    train_size = num_samples - int(np.ceil(num_samples / cv)) if cv > 1 else num_samples
+    return cv, max(1, train_size - 1)
+
+
 def run_mbpls(x, y, n_components=3, cv=5):
     """ Run MBPLS on shape and scalar data """
 
     try:
-        # don't set cv higher than the number of samples
-        cv = min(cv, len(x))
-
-        # don't ask for more components than the smallest training set (a cross validation fold) has samples
-        train_size = len(x) - int(np.ceil(len(x) / cv)) if cv > 1 else len(x)
-        max_components = max(1, train_size)
+        cv, max_components = limit_folds_and_components(len(x), cv)
         if n_components > max_components:
             sw_message(f'Reducing number of components from {n_components} to {max_components} '
                        f'to match the {len(x)} shapes available')
@@ -94,16 +99,24 @@ def run_mbpls(x, y, n_components=3, cv=5):
 
 def run_find_num_components(x, y, max_components, cv=5):
     """ Run MBPLS on shape and scalar data to determine the number of components to use"""
+    cv, usable_components = limit_folds_and_components(len(x), cv)
+    if cv < 2:
+        raise ValueError('At least two shapes are needed to cross validate the number of components')
+    if max_components > usable_components:
+        sw_message(f'Testing up to {usable_components} components to match the {len(x)} shapes available')
+        max_components = usable_components
+
+    num_components = np.arange(1, max_components + 1)
     MSEs = []
-    for lv in range(1, max_components):
-        model = MBPLS(n_components=lv + 1)
+    for n in num_components:
+        model = MBPLS(n_components=n)
         prediction = cross_val_predict(model, x, y, cv=cv)
         prediction = pd.DataFrame(prediction)
         MSEs.append(mean_squared_error(prediction, y))
 
-    plt.plot(np.arange(1, max_components), MSEs)
+    plt.plot(num_components, MSEs)
     plt.xlabel('number of LVs', fontsize=16)
-    plt.xticks(np.arange(1, max_components), np.arange(1, max_components))
+    plt.xticks(num_components, num_components)
     plt.ylabel('LOO-CV MSE', fontsize=16)
     plt.title('Find the right number of LVs', fontsize=18);
 
