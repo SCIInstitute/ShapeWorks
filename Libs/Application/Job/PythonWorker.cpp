@@ -136,6 +136,9 @@ void PythonWorker::start_job(QSharedPointer<Job> job) {
   if (current_job_) {
     Q_EMIT current_job_->finished();
   }
+  // don't hold on to the finished job: jobs can hold the session, which holds this worker, and that cycle keeps
+  // the interpreter alive past the end of main()
+  current_job_.reset();
 }
 
 //---------------------------------------------------------------------------
@@ -472,6 +475,9 @@ void PythonWorker::finalize_python() {
 
 //---------------------------------------------------------------------------
 void PythonWorker::incoming_python_progress(double value, std::string message) {
+  if (!current_job_) {
+    return;
+  }
   Q_EMIT current_job_->progress(value, QString::fromStdString(message));
 }
 

@@ -17,6 +17,7 @@ using namespace pybind11::literals;  // to bring in the `_a` literal
 namespace shapeworks {
 
 std::atomic<bool> ShapeScalarJob::needs_clear_ = false;
+std::atomic<int> ShapeScalarJob::prediction_components_ = 3;
 
 //---------------------------------------------------------------------------
 ShapeScalarJob::ShapeScalarJob(QSharedPointer<Session> session, QString target_feature,
@@ -35,6 +36,11 @@ void ShapeScalarJob::run() {
       run_prediction();
     } else if (job_type_ == JobType::Find_Components) {
       prep_data();
+      if (all_particles_.rows() < 3) {
+        SW_ERROR("At least three shapes with '{}' are needed to find the number of components, found {}.",
+                 target_feature_.toStdString(), all_particles_.rows());
+        return;
+      }
       py::object A = np.attr("array")(all_particles_);
       py::object B = np.attr("array")(all_scalars_);
 
@@ -54,6 +60,14 @@ void ShapeScalarJob::run() {
 
   } catch (const std::exception& e) {
     SW_ERROR("Exception in shape scalar job: {}", e.what());
+  }
+}
+
+//---------------------------------------------------------------------------
+void ShapeScalarJob::set_prediction_components(int num_components) {
+  if (num_components != prediction_components_) {
+    prediction_components_ = num_components;
+    needs_clear_ = true;
   }
 }
 
@@ -82,6 +96,7 @@ Eigen::VectorXd ShapeScalarJob::predict(QSharedPointer<Session> session, QString
   auto job = QSharedPointer<ShapeScalarJob>::create(session, target_feature, target_values, JobType::Predict);
   job->set_quiet_mode(true);
   job->set_direction(direction);
+  job->set_number_of_components(prediction_components_);
 
   Eigen::VectorXd prediction;
 
@@ -103,21 +118,16 @@ Eigen::VectorXd ShapeScalarJob::predict(QSharedPointer<Session> session, QString
 
 //---------------------------------------------------------------------------
 void ShapeScalarJob::prep_data() {
-  all_particles_ = session_->get_all_particles();
-  all_scalars_ = session_->get_all_scalars(target_feature_.toStdString());
+  session_->get_shape_scalar_training_data(target_feature_.toStdString(), all_particles_, all_scalars_);
 }
 
 //---------------------------------------------------------------------------
 bool ShapeScalarJob::run_fit() {
   try {
     prep_data();
-    if (all_particles_.cols() == 0 || all_scalars_.cols() == 0) {
-      SW_ERROR("No data available for fitting MBPLS model.");
-      return false;
-    }
-
-    if (all_particles_.rows() != all_scalars_.rows()) {
-      SW_ERROR("Number of particles and scalars don't match.");
+    if (all_particles_.rows() < 3) {
+      SW_ERROR("At least three shapes with '{}' are needed to fit the MBPLS model, found {}.",
+               target_feature_.toStdString(), all_particles_.rows());
       return false;
     }
 

@@ -32,6 +32,14 @@ def run_mbpls(x, y, n_components=3, cv=5):
         # don't set cv higher than the number of samples
         cv = min(cv, len(x))
 
+        # don't ask for more components than the smallest training set (a cross validation fold) has samples
+        train_size = len(x) - int(np.ceil(len(x) / cv)) if cv > 1 else len(x)
+        max_components = max(1, train_size)
+        if n_components > max_components:
+            sw_message(f'Reducing number of components from {n_components} to {max_components} '
+                       f'to match the {len(x)} shapes available')
+            n_components = max_components
+
         global mbpls_model
         mbpls_model = MBPLS(n_components=n_components)
         if cv != 1:
