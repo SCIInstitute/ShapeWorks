@@ -6312,21 +6312,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#function-get_all_particles" class="md-nav__link">
+  <a href="#function-get_shape_scalar_training_data" class="md-nav__link">
     <span class="md-ellipsis">
       
-        function get_all_particles
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#function-get_all_scalars" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        function get_all_scalars
+        function get_shape_scalar_training_data
       
     </span>
   </a>
@@ -7173,12 +7162,8 @@
 <td><strong><a href="classshapeworks_1_1Session.html#function-get-py-worker">get_py_worker</a></strong>()</td>
 </tr>
 <tr>
-<td>Eigen::MatrixXd</td>
-<td><strong><a href="classshapeworks_1_1Session.html#function-get-all-particles">get_all_particles</a></strong>()<br>Return all world particles (number of shapes, 3 x num particles)</td>
-</tr>
-<tr>
-<td>Eigen::MatrixXd</td>
-<td><strong><a href="classshapeworks_1_1Session.html#function-get-all-scalars">get_all_scalars</a></strong>(std::string target_feature)<br>Return all scalars for all shapes, given target feature.</td>
+<td>void</td>
+<td><strong><a href="classshapeworks_1_1Session.html#function-get-shape-scalar-training-data">get_shape_scalar_training_data</a></strong>(std::string target_feature, Eigen::MatrixXd &amp; particles, Eigen::MatrixXd &amp; scalars)</td>
 </tr>
 <tr>
 <td>void</td>
@@ -7843,16 +7828,14 @@
 <h3 id="function-get_py_worker">function get_py_worker</h3>
 <div class="highlight"><pre><span></span><code><span class="kr">inline</span><span class="w"> </span><span class="n">QSharedPointer</span><span class="o">&lt;</span><span class="w"> </span><span class="n">PythonWorker</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">get_py_worker</span><span class="p">()</span>
 </code></pre></div>
-<h3 id="function-get_all_particles">function get_all_particles</h3>
-<div class="highlight"><pre><span></span><code><span class="n">Eigen</span><span class="o">::</span><span class="n">MatrixXd</span><span class="w"> </span><span class="n">get_all_particles</span><span class="p">()</span>
-</code></pre></div>
-<p>Return all world particles (number of shapes, 3 x num particles) </p>
-<h3 id="function-get_all_scalars">function get_all_scalars</h3>
-<div class="highlight"><pre><span></span><code><span class="n">Eigen</span><span class="o">::</span><span class="n">MatrixXd</span><span class="w"> </span><span class="n">get_all_scalars</span><span class="p">(</span>
-<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="n">target_feature</span>
+<h3 id="function-get_shape_scalar_training_data">function get_shape_scalar_training_data</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="n">get_shape_scalar_training_data</span><span class="p">(</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="n">target_feature</span><span class="p">,</span>
+<span class="w">    </span><span class="n">Eigen</span><span class="o">::</span><span class="n">MatrixXd</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">particles</span><span class="p">,</span>
+<span class="w">    </span><span class="n">Eigen</span><span class="o">::</span><span class="n">MatrixXd</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">scalars</span>
 <span class="p">)</span>
 </code></pre></div>
-<p>Return all scalars for all shapes, given target feature. </p>
+<p>Gather world particles (num shapes x 3 * num particles) and scalars (num shapes x num particles) for the non-excluded shapes that have the target feature. Shapes without it are skipped and named in the log. </p>
 <h3 id="function-set_current_alignment">function set_current_alignment</h3>
 <div class="highlight"><pre><span></span><code><span class="kr">inline</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="n">set_current_alignment</span><span class="p">(</span>
 <span class="w">    </span><span class="n">AlignmentType</span><span class="w"> </span><span class="n">alignment</span>
@@ -7903,7 +7886,7 @@
 <div class="highlight"><pre><span></span><code><span class="k">static</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="n">MONAI_C</span><span class="p">;</span>
 </code></pre></div>
 <hr />
-<p>Updated on 2026-12-15 at 07:03:31 +0000</p>
+<p>Updated on 2026-12-18 at 22:10:07 +0000</p>
 
 
 
