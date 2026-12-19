@@ -5667,6 +5667,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#function-use_ini_format" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function use_ini_format
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -6114,6 +6125,10 @@
 <tr>
 <td>void</td>
 <td><strong><a href="classPreferences.html#function-set-pending-telemetry-events">set_pending_telemetry_events</a></strong>(QStringList events)</td>
+</tr>
+<tr>
+<td>void</td>
+<td><strong><a href="classPreferences.html#function-use-ini-format">use_ini_format</a></strong>()</td>
 </tr>
 </tbody>
 </table>
@@ -6574,8 +6589,12 @@
 <span class="w">    </span><span class="n">QStringList</span><span class="w"> </span><span class="n">events</span>
 <span class="p">)</span>
 </code></pre></div>
+<h3 id="function-use_ini_format">function use_ini_format</h3>
+<div class="highlight"><pre><span></span><code><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="n">use_ini_format</span><span class="p">()</span>
+</code></pre></div>
+<p>Store settings in an INI file under the QSettings::IniFormat user path instead of the platform's native store (registry, plist). Call before any <a href="classPreferences.html">Preferences</a> is constructed; used with QSettings::setPath to point Studio at throwaway settings, e.g. in screenshot mode. </p>
 <hr />
-<p>Updated on 2026-12-18 at 22:10:08 +0000</p>
+<p>Updated on 2026-12-19 at 19:13:43 +0000</p>
 
 
 
