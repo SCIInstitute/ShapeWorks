@@ -5,6 +5,9 @@
 #include <QDir>
 #include <QFileOpenEvent>
 #include <QMessageBox>
+#include <QOffscreenSurface>
+#include <QOpenGLContext>
+#include <QOpenGLFunctions>
 #include <QResource>
 #include <QStandardPaths>
 #include <QStyleFactory>
@@ -18,11 +21,13 @@
 
 // vtk
 #include <Applications/Configuration.h>
+#include <Interface/ScreenshotRunner.h>
 #include <Interface/ShapeWorksStudioApp.h>
 #include <ShapeworksUtils.h>
 #include <Utils/PlatformUtils.h>
 #include <Logging.h>
 #include <QVTKOpenGLNativeWidget.h>
+#include <vtkOpenGLRenderWindow.h>
 
 #ifdef _WIN32
 #include <Utils/WindowsCrashHandler.h>
@@ -79,12 +84,46 @@ static void new_log() {
 }
 
 //---------------------------------------------------------------------------
+//! VTK render windows default to 8x MSAA. Together with the FXAA that Lightbox turns on, software
+//! OpenGL (Mesa llvmpipe/softpipe, as in VMs, remote X and machines without a GPU) renders every
+//! viewer black. FXAA alone works there, so turn MSAA off for software renderers. Must run before any
+//! VTK render window is created: the setting is read when one is constructed.
+static void disable_msaa_for_software_opengl() {
+  QOpenGLContext context;
+  context.setFormat(QSurfaceFormat::defaultFormat());
+  QOffscreenSurface surface;
+  surface.setFormat(context.format());
+  surface.create();
+  if (!context.create() || !context.makeCurrent(&surface)) {
+    SW_LOG("Unable to query the OpenGL renderer");
+    return;
+  }
+  auto renderer = QString(reinterpret_cast<const char*>(context.functions()->glGetString(GL_RENDERER)));
+  context.doneCurrent();
+  SW_LOG("OpenGL renderer: {}", renderer.toStdString());
+
+  for (const auto& software : {"llvmpipe", "softpipe", "swrast", "Software Rasterizer", "Apple Software Renderer"}) {
+    if (renderer.contains(software, Qt::CaseInsensitive)) {
+      SW_LOG("Software OpenGL: multisampling disabled");
+      vtkOpenGLRenderWindow::SetGlobalMaximumNumberOfMultiSamples(0);
+      return;
+    }
+  }
+}
+
+//---------------------------------------------------------------------------
 int main(int argc, char** argv) {
   // tbb::task_scheduler_init init(1);
 
   TIME_SCOPE("ShapeWorksStudio");
   try {
     ShapeWorksUtils::initialize_path_handling();
+
+    // screenshot mode decides scaling and settings before the QApplication exists
+    bool screenshot_mode = ScreenshotRunner::requested(argc, argv);
+    if (screenshot_mode) {
+      ScreenshotRunner::prepare_environment();
+    }
 
 #ifdef Q_OS_MACOS
     // Prevent cursor crashes on Apple Silicon
@@ -99,8 +138,10 @@ int main(int argc, char** argv) {
     format.setSamples(0);
     QSurfaceFormat::setDefaultFormat(format);
 
-    QCoreApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
-    QCoreApplication::setAttribute(Qt::AA_UseHighDpiPixmaps);
+    if (!screenshot_mode) {
+      QCoreApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
+      QCoreApplication::setAttribute(Qt::AA_UseHighDpiPixmaps);
+    }
 
 #ifdef _WIN32
     SW_LOG("ShapeWorks Studio win32 initializing...");
@@ -116,18 +157,34 @@ int main(int argc, char** argv) {
     std::string os_error = ShapeWorksUtils::check_minimum_os_version();
     if (!os_error.empty()) {
       SW_ERROR("{}", os_error);
+      if (screenshot_mode) {
+        std::cerr << os_error << "\n";
+        return 1;
+      }
       QMessageBox::critical(nullptr, "ShapeWorks Studio", QString::fromStdString(os_error));
       return 1;
     }
-    if (PlatformUtils::is_windows()) {
+    if (PlatformUtils::is_windows() || screenshot_mode) {
       app.setStyle(QStyleFactory::create("Fusion"));
     }
     QLocale::setDefault(QLocale(QLocale::English, QLocale::UnitedStates));
+
+    disable_msaa_for_software_opengl();
+
+    std::unique_ptr<ScreenshotRunner> screenshot;
+    if (screenshot_mode) {
+      screenshot = ScreenshotRunner::from_command_line(app.arguments());
+    }
 
     auto studio_app = QSharedPointer<ShapeWorksStudioApp>::create();
     QResource::registerResource(RSCS_FILE);
     studio_app->setWindowIcon(QIcon(ICON_FILE));
     studio_app->initialize_vtk();
+
+    if (screenshot) {
+      return screenshot->run(studio_app.data());
+    }
+
     studio_app->show();
 
     bool project_loaded = false;
@@ -174,4 +231,5 @@ int main(int argc, char** argv) {
     std::cerr << "Exception caught!" << std::endl;
     std::cerr << e.what() << "\n";
   }
+  return 1;
 }

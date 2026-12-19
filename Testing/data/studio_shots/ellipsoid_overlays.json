@@ -1,0 +1,10 @@
+{
+  "description": "Ellipsoid example with the scale bar, bounding box and the medical orientation marker",
+  "project": "Examples/Studio/Ellipsoid/ellipsoid.xlsx",
+  "mode": "data",
+  "preferences": {"show_bounding_box": true, "show_scale_bar": true,
+                  "orientation_marker_type": "medical", "orientation_marker_corner": "upper_right"},
+  "orientation_marker": true,
+  "color_scale": false,
+  "size": [800, 600]
+}

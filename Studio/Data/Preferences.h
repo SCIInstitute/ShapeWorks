@@ -18,6 +18,11 @@ class Preferences : public QObject {
 
   Preferences();
 
+  //! Store settings in an INI file under the QSettings::IniFormat user path instead of the platform's
+  //! native store (registry, plist). Call before any Preferences is constructed; used with
+  //! QSettings::setPath to point Studio at throwaway settings, e.g. in screenshot mode.
+  static void use_ini_format();
+
   enum { MAX_RECENT_FILES = 64 };
 
   void restore_defaults();

@@ -1,0 +1,9 @@
+{
+  "description": "Ellipsoid example in data mode: nine segmentations meshed and shown in the lightbox",
+  "project": "Examples/Studio/Ellipsoid/ellipsoid.xlsx",
+  "mode": "data",
+  "preferences": {"show_bounding_box": false, "show_scale_bar": false},
+  "orientation_marker": false,
+  "color_scale": false,
+  "size": [800, 600]
+}

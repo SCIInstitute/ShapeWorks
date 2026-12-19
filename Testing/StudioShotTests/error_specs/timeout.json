@@ -1,0 +1,2 @@
+{"description": "meshing the nine segmentations takes several seconds, so a 1 s timeout must fire",
+ "project": "Examples/Studio/Ellipsoid/ellipsoid.xlsx", "mode": "data", "timeout": 1}

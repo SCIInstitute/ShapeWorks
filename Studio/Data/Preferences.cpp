@@ -15,8 +15,15 @@
 #include <QThread>
 #include <QUuid>
 
+static QSettings::Format settings_format = QSettings::NativeFormat;
+
 //-----------------------------------------------------------------------------
-Preferences::Preferences() : settings_("Scientific Computing and Imaging Institute", "ShapeWorksStudio") {
+void Preferences::use_ini_format() { settings_format = QSettings::IniFormat; }
+
+//-----------------------------------------------------------------------------
+Preferences::Preferences()
+    : settings_(settings_format, QSettings::UserScope, "Scientific Computing and Imaging Institute",
+                "ShapeWorksStudio") {
   settings_.setFallbacksEnabled(false);
   update_threads();
   shapeworks::MemoryMonitor::set_memory_limit_percent(get_memory_limit_percent());

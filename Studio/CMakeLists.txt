@@ -192,6 +192,7 @@ SET(STUDIO_INTERFACE_SRCS
   Interface/ExportImageDialog.cpp
   Interface/KeyboardShortcuts.cpp
   Interface/LogWindow.cpp
+  Interface/ScreenshotRunner.cpp
   Interface/ShapeWorksStudioApp.cpp
   Interface/SplashScreen.cpp
   Interface/StatusBarWidget.cpp
@@ -207,6 +208,7 @@ SET(STUDIO_INTERFACE_MOC_HDRS
   Interface/ExportImageDialog.h
   Interface/KeyboardShortcuts.h
   Interface/LogWindow.h
+  Interface/ScreenshotRunner.h
   Interface/ShapeWorksStudioApp.h
   Interface/SplashScreen.h
   Interface/StatusBarWidget.h
