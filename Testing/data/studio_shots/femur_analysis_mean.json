@@ -1,0 +1,9 @@
+{
+  "description": "FemurConstraints example in analysis mode: the mean shape with its particles",
+  "project": "Examples/Studio/FemurConstraints/FemurConstraints.xlsx",
+  "mode": "analysis",
+  "preferences": {"show_bounding_box": false, "show_scale_bar": false},
+  "orientation_marker": false,
+  "color_scale": false,
+  "size": [800, 600]
+}

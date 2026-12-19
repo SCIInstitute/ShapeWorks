@@ -9,6 +9,11 @@ on:
     - '*'
   pull_request:
   workflow_dispatch:
+    inputs:
+      update_baselines:
+        description: 'Regenerate the Studio screenshot baselines and upload them as an artifact'
+        type: boolean
+        default: false
   schedule:
     - cron: '0 0 * * 0'
 
@@ -153,7 +158,31 @@ jobs:
       
     - name: make test
       shell: bash -l {0}
-      run: conda activate shapeworks && source ./devenv.sh ./build/bin && cd build && ctest -j4 --output-on-failure
+      run: conda activate shapeworks && source ./devenv.sh ./build/bin && cd build && ctest -j4 --output-on-failure -LE StudioShot
+
+    # Studio screenshot tests: Xvfb + Mesa software OpenGL, compared against the baselines in
+    # Testing/data/studio_shots. Installed here rather than in the Dockerfile, whose hash keys the
+    # dependency cache. See Testing/StudioShotTests/README.md.
+    - name: Install Xvfb and Mesa for Studio screenshot tests
+      run: dnf install -y xorg-x11-server-Xvfb xorg-x11-xauth mesa-dri-drivers dejavu-sans-fonts
+
+    - name: Studio screenshot tests
+      shell: bash -l {0}
+      run: conda activate shapeworks && source ./devenv.sh ./build/bin && Testing/StudioShotTests/run_shot_tests.sh build ${{ inputs.update_baselines && '--update' || '' }}
+
+    - name: Upload Studio screenshot results
+      if: failure()
+      uses: actions/upload-artifact@v4
+      with:
+        name: studio-shots-${{github.sha}}
+        path: build/Testing/studio_shots
+
+    - name: Upload regenerated Studio baselines
+      if: inputs.update_baselines
+      uses: actions/upload-artifact@v4
+      with:
+        name: studio-baselines-${{github.sha}}
+        path: Testing/data/studio_shots/*.png
 
     - uses: actions/upload-artifact@v4
       with:
