@@ -2,44 +2,45 @@
 
 Updated weekly by the [Linux Coverage](https://github.com/SCIInstitute/ShapeWorks/actions/workflows/coverage.yml) workflow. Raw data is in [history.csv](history.csv); full HTML reports are attached to each workflow run.
 
-Latest: 2026-12-13, commit [b0e5165a00](https://github.com/SCIInstitute/ShapeWorks/commit/b0e5165a00986f9472fc04ba387832d1a7582e39)
+Latest: 2026-12-20, commit [31cc868a96](https://github.com/SCIInstitute/ShapeWorks/commit/31cc868a967e72d9ce5dce950fd062f35b162c13)
 
 | | Coverage |
 |---|---|
-| C++ lines | 43.3% |
-| C++ functions | 51.1% |
-| C++ branches | 39.1% |
+| C++ lines | 43.1% |
+| C++ functions | 50.9% |
+| C++ branches | 38.8% |
 | Studio lines | 0.0% |
 | Python lines | 41.9% |
 
 ```mermaid
 xychart-beta
     title "C++ line coverage (%)"
-    x-axis ["2026-11-05", "2026-11-06", "2026-11-08", "2026-11-15", "2026-11-22", "2026-11-29", "2026-12-13"]
+    x-axis ["2026-11-05", "2026-11-06", "2026-11-08", "2026-11-15", "2026-11-22", "2026-11-29", "2026-12-13", "2026-12-20"]
     y-axis "%" 0 --> 100
-    bar [41.0, 41.0, 41.0, 41.2, 41.4, 41.4, 43.3]
+    bar [41.0, 41.0, 41.0, 41.2, 41.4, 41.4, 43.3, 43.1]
 ```
 
 ```mermaid
 xychart-beta
     title "Studio line coverage (%)"
-    x-axis ["2026-11-05", "2026-11-06", "2026-11-08", "2026-11-15", "2026-11-22", "2026-11-29", "2026-12-13"]
+    x-axis ["2026-11-05", "2026-11-06", "2026-11-08", "2026-11-15", "2026-11-22", "2026-11-29", "2026-12-13", "2026-12-20"]
     y-axis "%" 0 --> 100
-    bar [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    bar [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 ```
 
 ```mermaid
 xychart-beta
     title "Python line coverage (%)"
-    x-axis ["2026-11-05", "2026-11-06", "2026-11-08", "2026-11-15", "2026-11-22", "2026-11-29", "2026-12-13"]
+    x-axis ["2026-11-05", "2026-11-06", "2026-11-08", "2026-11-15", "2026-11-22", "2026-11-29", "2026-12-13", "2026-12-20"]
     y-axis "%" 0 --> 100
-    bar [42.4, 42.4, 42.4, 42.4, 42.1, 42.1, 41.9]
+    bar [42.4, 42.4, 42.4, 42.4, 42.1, 42.1, 41.9, 41.9]
 ```
 
 ## Recent runs
 
 | Date | Commit | C++ lines | C++ functions | C++ branches | Studio lines | Python lines | Run |
 |---|---|---|---|---|---|---|---|
+| 2026-12-20 | [31cc868a96](https://github.com/SCIInstitute/ShapeWorks/commit/31cc868a967e72d9ce5dce950fd062f35b162c13) | 43.1 | 50.9 | 38.8 | 0.0 | 41.9 | [run](https://github.com/SCIInstitute/ShapeWorks/actions/runs/50620506052) |
 | 2026-12-13 | [b0e5165a00](https://github.com/SCIInstitute/ShapeWorks/commit/b0e5165a00986f9472fc04ba387832d1a7582e39) | 43.3 | 51.1 | 39.1 | 0.0 | 41.9 | [run](https://github.com/SCIInstitute/ShapeWorks/actions/runs/49162896289) |
 | 2026-11-29 | [b0b2ef45a7](https://github.com/SCIInstitute/ShapeWorks/commit/b0b2ef45a7829af949fcf375bf2aa372fe46b7de) | 41.4 | 48.0 | 37.4 | 0.0 | 42.1 | [run](https://github.com/SCIInstitute/ShapeWorks/actions/runs/46276814027) |
 | 2026-11-22 | [218e509014](https://github.com/SCIInstitute/ShapeWorks/commit/218e509014ca893a2b8771739243b09c7c8dfdb6) | 41.4 | 47.9 | 37.4 | 0.0 | 42.1 | [run](https://github.com/SCIInstitute/ShapeWorks/actions/runs/45031186808) |
