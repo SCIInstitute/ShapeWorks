@@ -100,11 +100,15 @@ jobs:
       shell: bash -l {0}
       run: .github/workflows/download_test_data.sh
 
+    # The Studio screenshot tests need a display; without one they skip and Studio gets no coverage
+    - name: Install Xvfb and Mesa for Studio screenshot tests
+      run: dnf install -y xorg-x11-server-Xvfb xorg-x11-xauth mesa-dri-drivers dejavu-sans-fonts
+
     # Cleans counters, runs ctest, and writes reports (even if some tests fail)
     - name: Run tests with coverage
       id: coverage
       shell: bash -l {0}
-      run: conda activate shapeworks && source ./devenv.sh ./build/bin && cd build && SW_COVERAGE_CTEST_ARGS=-VV make coverage
+      run: conda activate shapeworks && source ./devenv.sh ./build/bin && cd build && SW_COVERAGE_CTEST_ARGS=-VV xvfb-run --auto-servernum --server-args="-screen 0 1920x1080x24" make coverage
 
     - name: Upload coverage report
       if: ${{ !cancelled() && steps.coverage.conclusion != 'skipped' }}

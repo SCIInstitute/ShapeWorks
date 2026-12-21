@@ -20,6 +20,8 @@ message(STATUS "Coverage instrumentation enabled")
 # -O0 keeps line counts accurate; it comes after the build-type flags so it wins
 add_compile_options(--coverage -O0 -g)
 add_link_options(--coverage)
+# Lets code that exits without running exit handlers write its counters first
+add_compile_definitions(SW_COVERAGE)
 
 # Only instrument ShapeWorks sources. Otherwise the ITK/VTK/Eigen header templates compiled into
 # ShapeWorks files get (atomic, under -pthread) counters in their multithreaded inner loops, which

@@ -22,6 +22,10 @@
 #include <cstdlib>
 #include <thread>
 
+#ifdef SW_COVERAGE
+extern "C" void __gcov_dump(void);
+#endif
+
 namespace shapeworks {
 
 std::unique_ptr<QTemporaryDir> ScreenshotRunner::settings_dir_;
@@ -423,6 +427,10 @@ void ScreenshotRunner::finish(int code, const QString& message) {
   }
   // Exit without tearing Studio down: background loaders and the Python worker can still be busy,
   // and a crash or hang on the way out must not change the result.
+  // _Exit skips the exit handlers that write gcov counters, so write them here
+#ifdef SW_COVERAGE
+  __gcov_dump();
+#endif
   std::_Exit(code);
 }
 
