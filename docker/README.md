@@ -90,9 +90,9 @@ apptainer exec shapeworks.sif bash /opt/shapeworks-test/test_container.sh
   uid and writes files owned by the caller.
 - **Nothing writes inside `/opt/shapeworks`.** Settings, caches and `swpip install` targets go under
   `$HOME`, so the image works read-only.
-- **PyTorch is not included.** ShapeWorks installs it under `$HOME` the first time DeepSSM is used
-  (the CPU build, about 850 MB). Mount a volume at `/tmp/home` to keep it between runs. An image with PyTorch
-  included is a follow-up.
+- **PyTorch is not included,** because the right build depends on the user's hardware. ShapeWorks
+  installs it under `$HOME` the first time DeepSSM is used. Mount a volume at `/tmp/home` to keep
+  it between runs.
 - **`Documentation/` is left out** (a copy of the web site, about 200 MB). `Examples/` is kept.
 - **Studio on 6.8.1.** Studio 6.8.1 starts under software OpenGL, but its viewers can render black:
   the fix (multisampling off on software renderers) came after 6.8.1.
@@ -100,6 +100,7 @@ apptainer exec shapeworks.sif bash /opt/shapeworks-test/test_container.sh
 ## CI
 
 `.github/workflows/container.yml` builds the image and runs the tests on pull requests that touch
-`docker/`, on manual runs (with a tarball URL and checksum), and when a release is published. It
-doesn't push the image anywhere yet; the push step is written but commented out until the registry
-is decided.
+`docker/`, on manual runs (with a version tag, tarball URL and checksum), and when a release is
+published. Manual runs and releases push the image to the GitHub Container Registry as
+`ghcr.io/sciinstitute/shapeworks:<version>`; a full release also moves `latest`. Pull requests push
+nothing.

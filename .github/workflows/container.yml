@@ -4,11 +4,11 @@ name: Container Image
 # docker/test_container.sh in it. See docker/README.md.
 #
 #   pull request touching docker/   build 6.8.1 (the Dockerfile default) and test. Nothing is pushed.
-#   manual run                      build and test from the given tarball.
-#   release published               build and test from the release's Linux tarball.
+#   manual run                      build and test from the given tarball, then push that version tag.
+#   release published               build and test from the release's Linux tarball, then push X.Y.Z,
+#                                   and "latest" unless it is a prerelease.
 #
-# Nothing is pushed yet: the registry is not decided. The "Push" step at the end is the only part
-# missing; see the comment there.
+# Images go to the GitHub Container Registry: ghcr.io/sciinstitute/shapeworks.
 
 on:
   pull_request:
@@ -35,9 +35,11 @@ concurrency:
 
 permissions:
   contents: read
+  packages: write
 
 env:
   IMAGE: shapeworks
+  REGISTRY_IMAGE: ghcr.io/sciinstitute/shapeworks
 
 jobs:
   container:
@@ -119,20 +121,16 @@ jobs:
         ls -ln work
         [ "$(stat -c %u:%g work/antialiased.nrrd)" = "$(id -u):$(id -g)" ]
 
-    # Push: not enabled until the registry is decided (issue #2766). To publish to the GitHub
-    # Container Registry, add "packages: write" to the permissions above and enable this step.
-    # It pushes X.Y.Z for every run that is not a pull request, and "latest" for a full release.
-    #
-    # - name: Push
-    #   if: github.event_name != 'pull_request'
-    #   env:
-    #     REGISTRY_IMAGE: ghcr.io/sciinstitute/shapeworks
-    #     LATEST: ${{ github.event_name == 'release' && !github.event.release.prerelease }}
-    #   run: |
-    #     echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-    #     docker tag "$IMAGE:$VERSION" "$REGISTRY_IMAGE:$VERSION"
-    #     docker push "$REGISTRY_IMAGE:$VERSION"
-    #     if [ "$LATEST" = "true" ]; then
-    #       docker tag "$IMAGE:$VERSION" "$REGISTRY_IMAGE:latest"
-    #       docker push "$REGISTRY_IMAGE:latest"
-    #     fi
+    - name: Push
+      if: github.event_name != 'pull_request'
+      env:
+        TOKEN: ${{ github.token }}
+        LATEST: ${{ github.event_name == 'release' && !github.event.release.prerelease }}
+      run: |
+        echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+        docker tag "$IMAGE:$VERSION" "$REGISTRY_IMAGE:$VERSION"
+        docker push "$REGISTRY_IMAGE:$VERSION"
+        if [ "$LATEST" = "true" ]; then
+          docker tag "$IMAGE:$VERSION" "$REGISTRY_IMAGE:latest"
+          docker push "$REGISTRY_IMAGE:latest"
+        fi

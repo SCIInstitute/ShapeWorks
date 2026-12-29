@@ -79,8 +79,8 @@ where `spec.json` names the project and the view:
 
 ### DeepSSM and PyTorch
 
-PyTorch is not in the image. As on a desktop, ShapeWorks downloads and installs it the first time
-you run a DeepSSM use case (the CPU build, about 850 MB), into the home folder, which in the container is
+PyTorch is not in the image, because the right build depends on your hardware. As on a desktop,
+ShapeWorks downloads and installs it the first time you run a DeepSSM use case, into the home folder, which in the container is
 `/tmp/home`. That folder is lost when the container exits. To install PyTorch only once, keep the
 home folder in a Docker volume:
 
@@ -90,7 +90,7 @@ docker run --rm -u "$(id -u):$(id -g)" -v "$PWD":/work -v shapeworks-home:/tmp/h
   bash -c "cp -r /opt/shapeworks/Examples/Python . && cd Python && swpython RunUseCase.py deep_ssm --tiny_test"
 ```
 
-The same volume keeps packages that you add with `swpip install`. The image has no GPU support.
+The same volume keeps packages that you add with `swpip install`. With no GPU visible in the container, PyTorch installs its CPU build (about 850 MB).
 
 ## Apptainer
 
