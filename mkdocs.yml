@@ -21,6 +21,7 @@ nav:
    - 'How-Tos':                              'getting-started/how-tos.md'
 - For Users:
    - 'How to Install ShapeWorks?':           'users/install.md'
+   - 'Running ShapeWorks in a Container':    'users/container.md'
    - 'How to Cite ShapeWorks?':              'users/citation.md'
    - 'Revelant Papers':                      'users/papers.md'
 - Workflow:

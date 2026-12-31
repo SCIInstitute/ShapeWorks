@@ -194,6 +194,10 @@ Please make sure that you download the [latest ShapeWorks binary release](https:
 
 Without this step you can still run the tools using their full paths.
 
+!!! note "Clusters and cloud machines"
+    ShapeWorks is also available as a container image for Docker and Apptainer. See
+    [Running ShapeWorks in a container](container.md).
+
 ### ShapeWorks comes with examples to get you started.
 
 #### Studio

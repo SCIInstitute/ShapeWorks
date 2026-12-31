@@ -1,0 +1,136 @@
+name: Container Image
+
+# Builds the ShapeWorks runtime image (docker/Dockerfile) from a Linux release tarball and runs
+# docker/test_container.sh in it. See docker/README.md.
+#
+#   pull request touching docker/   build 6.8.1 (the Dockerfile default) and test. Nothing is pushed.
+#   manual run                      build and test from the given tarball, then push that version tag.
+#   release published               build and test from the release's Linux tarball, then push X.Y.Z,
+#                                   and "latest" unless it is a prerelease.
+#
+# Images go to the GitHub Container Registry: ghcr.io/sciinstitute/shapeworks.
+
+on:
+  pull_request:
+    paths:
+      - 'docker/**'
+      - '.github/workflows/container.yml'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Image tag, e.g. 6.8.1 or dev'
+        required: true
+      url:
+        description: 'URL of the Linux tarball (ShapeWorks-*-linux.tar.gz)'
+        required: true
+      sha256:
+        description: 'sha256 of the tarball'
+        required: true
+  release:
+    types: [published]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: shapeworks
+  REGISTRY_IMAGE: ghcr.io/sciinstitute/shapeworks
+
+jobs:
+  container:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      with:
+        sparse-checkout: docker
+
+    # Sets VERSION, and for manual runs and releases SW_URL and SW_SHA256. Pull requests build the
+    # Dockerfile's defaults.
+    - name: Choose the tarball
+      env:
+        GH_TOKEN: ${{ github.token }}
+        EVENT: ${{ github.event_name }}
+        INPUT_VERSION: ${{ inputs.version }}
+        INPUT_URL: ${{ inputs.url }}
+        INPUT_SHA256: ${{ inputs.sha256 }}
+        RELEASE_TAG: ${{ github.event.release.tag_name }}
+      run: |
+        set -euo pipefail
+        case "$EVENT" in
+          workflow_dispatch)
+            version="$INPUT_VERSION"; url="$INPUT_URL"; sha256="$INPUT_SHA256" ;;
+          release)
+            version="${RELEASE_TAG#v}"
+            asset=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets \
+                    --jq '[.assets[] | select(.name | endswith("-linux.tar.gz"))][0]')
+            if [ -z "$asset" ] || [ "$asset" = "null" ]; then
+              echo "::error::Release $RELEASE_TAG has no *-linux.tar.gz asset. Upload it, then run this workflow by hand."
+              exit 1
+            fi
+            url=$(jq -r .url <<< "$asset")
+            # GitHub records a sha256 digest for newer assets. For older ones, hash the download.
+            sha256=$(jq -r '.digest // "" | sub("^sha256:"; "")' <<< "$asset")
+            if [ -z "$sha256" ]; then
+              sha256=$(curl -fsSL --retry 3 "$url" | sha256sum | cut -d' ' -f1)
+            fi ;;
+          *)
+            version=$(sed -n 's/^ARG SW_VERSION=//p' docker/Dockerfile); url=""; sha256="" ;;
+        esac
+        echo "version: $version"; echo "url: ${url:-Dockerfile default}"; echo "sha256: ${sha256:-Dockerfile default}"
+        {
+          echo "VERSION=$version"
+          echo "SW_URL=$url"
+          echo "SW_SHA256=$sha256"
+        } >> "$GITHUB_ENV"
+
+    - name: Build image
+      run: |
+        args=(--build-arg "SW_VERSION=$VERSION")
+        if [ -n "$SW_URL" ]; then
+          args+=(--build-arg "SW_URL=$SW_URL" --build-arg "SW_SHA256=$SW_SHA256")
+        fi
+        docker build -t "$IMAGE:$VERSION" "${args[@]}" docker/
+
+    - name: Image size and disk space
+      run: docker image ls "$IMAGE" && df -h /
+
+    - name: Test image as a non-root user
+      run: |
+        docker run --rm -u "$(id -u):$(id -g)" "$IMAGE:$VERSION" \
+          bash /opt/shapeworks-test/test_container.sh
+
+    # Apptainer mounts the image read-only, so nothing may write inside it. No use case this time.
+    - name: Test image on a read-only root filesystem
+      run: |
+        docker run --rm -u "$(id -u):$(id -g)" --read-only --tmpfs /tmp:exec,mode=1777 \
+          "$IMAGE:$VERSION" bash /opt/shapeworks-test/test_container.sh none
+
+    - name: Files written to a mounted folder belong to the caller
+      run: |
+        mkdir work
+        docker run --rm -u "$(id -u):$(id -g)" -v "$PWD/work":/work "$IMAGE:$VERSION" \
+          shapeworks read-image --name /opt/shapeworks/Examples/Studio/Ellipsoid/ellipsoid_1.nrrd \
+          antialias write-image --name antialiased.nrrd
+        ls -ln work
+        [ "$(stat -c %u:%g work/antialiased.nrrd)" = "$(id -u):$(id -g)" ]
+
+    - name: Push
+      if: github.event_name != 'pull_request'
+      env:
+        TOKEN: ${{ github.token }}
+        LATEST: ${{ github.event_name == 'release' && !github.event.release.prerelease }}
+      run: |
+        echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+        docker tag "$IMAGE:$VERSION" "$REGISTRY_IMAGE:$VERSION"
+        docker push "$REGISTRY_IMAGE:$VERSION"
+        if [ "$LATEST" = "true" ]; then
+          docker tag "$IMAGE:$VERSION" "$REGISTRY_IMAGE:latest"
+          docker push "$REGISTRY_IMAGE:latest"
+        fi
