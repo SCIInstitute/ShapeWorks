@@ -64,15 +64,18 @@ RUN mkdir -p /tmp/home /work && chmod 1777 /tmp/home /work
 # run time, so a missing library there would otherwise only show when Studio starts), and the CLI
 # and bundled Python start. HOME is a throwaway folder here: anything root left in the real one
 # (matplotlib creates .config and .cache) would not be writable by the user at run time.
+# (The folder has its own variable name because the build log prints $HOME as /tmp/home.)
 RUN set -eu; \
-    export HOME=$(mktemp -d); \
+    CHECK_HOME=$(mktemp -d); \
+    export HOME="$CHECK_HOME"; \
     for f in /opt/shapeworks/bin/shapeworks /opt/shapeworks/bin/ShapeWorksStudio \
              $(find /opt/shapeworks/plugins -name '*.so'); do \
         if ldd "$f" | grep "not found"; then echo "missing libraries for $f"; exit 1; fi; \
     done; \
     shapeworks --version; \
     swpython -c "import shapeworks, shapeworks_py, readline; print('python ok')"; \
-    rm -rf "$HOME"; \
+    rm -rf "$CHECK_HOME"; \
+    test -d /tmp/home; \
     test -z "$(ls -A /tmp/home)"
 
 COPY test_container.sh /opt/shapeworks-test/test_container.sh
